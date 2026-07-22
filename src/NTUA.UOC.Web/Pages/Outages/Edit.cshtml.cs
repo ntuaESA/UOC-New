@@ -6,11 +6,18 @@ namespace NTUA.UOC.Web.Pages.Outages;
 
 public sealed class EditModel(IUocManagementService management, ILogger<EditModel> logger) : PageModel
 {
+    private static readonly string[] StandardWeatherConditions =
+        ["Rain/no lightning or thunder", "Lightning/Rain", "Snow", "Overcast", "Windy", "Clear"];
+    private static readonly string[] StandardOutageCauses =
+        ["Weather", "Animal", "Vandal", "Tree", "No calls", "Unknown", "Blown Arrestor", "Blown Fuse", "Insulator", "Broken Jumper", "Transformer 10-7", "Broken Conductor", "Other"];
+
     [BindProperty] public OutageEdit Editor { get; set; } = new();
     public IReadOnlyList<LookupItem> Districts { get; private set; } = [];
     public IReadOnlyList<LookupItem> AlarmTypes { get; private set; } = [];
     public IReadOnlyList<LookupItem> PhaseCodes { get; private set; } = [];
     public IReadOnlyList<FeederItem> Feeders { get; private set; } = [];
+    public IReadOnlyList<string> WeatherConditions => IncludeExisting(StandardWeatherConditions, Editor.WeatherCondition);
+    public IReadOnlyList<string> OutageCauses => IncludeExisting(StandardOutageCauses, Editor.CauseOfOutage);
     public string? StatusMessage { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int? id, CancellationToken cancellationToken)
@@ -27,12 +34,23 @@ public sealed class EditModel(IUocManagementService management, ILogger<EditMode
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        await LoadLookupsAsync(cancellationToken);
         if (Editor.DistrictCode <= 0 || Editor.SubStation <= 0 || Editor.AlarmType <= 0)
         {
             ModelState.AddModelError(string.Empty, "District, feeder, and alarm type are required.");
-            await LoadLookupsAsync(cancellationToken);
-            return Page();
         }
+        else if (!Feeders.Any(feeder => feeder.Id == Editor.SubStation && feeder.DistrictCode == Editor.DistrictCode))
+            ModelState.AddModelError("Editor.SubStation", "The selected feeder does not belong to the selected district.");
+
+        var selectedAlarm = AlarmTypes.FirstOrDefault(alarm => alarm.Id == Editor.AlarmType);
+        var phaseEnabled = string.Equals(selectedAlarm?.Name, "Open/Close", StringComparison.OrdinalIgnoreCase);
+        if (!phaseEnabled)
+            Editor.PhaseTarget = null;
+        else if (Editor.PhaseTarget.HasValue && PhaseCodes.All(phase => phase.Id != Editor.PhaseTarget.Value))
+            ModelState.AddModelError("Editor.PhaseTarget", "Select a valid phase code.");
+
+        if (!ModelState.IsValid) return Page();
+
         try
         {
             var id = await management.SaveOutageAsync(Editor, cancellationToken);
@@ -42,7 +60,6 @@ public sealed class EditModel(IUocManagementService management, ILogger<EditMode
         {
             logger.LogWarning(exception, "Outage could not be saved.");
             ModelState.AddModelError(string.Empty, "The outage could not be saved.");
-            await LoadLookupsAsync(cancellationToken);
             return Page();
         }
     }
@@ -54,4 +71,11 @@ public sealed class EditModel(IUocManagementService management, ILogger<EditMode
         PhaseCodes = await management.GetPhaseCodesAsync(cancellationToken);
         Feeders = await management.GetFeedersAsync(null, cancellationToken);
     }
+
+    private static IReadOnlyList<string> IncludeExisting(IEnumerable<string> standardValues, string? existingValue) =>
+        standardValues
+            .Append(existingValue ?? string.Empty)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 }

@@ -34,7 +34,7 @@ public interface IUocManagementService
 
 public sealed record LookupItem(int Id, string Code, string Name);
 
-public sealed record FeederItem(int Id, string District, string FeederName, string Recloser, string? Comments);
+public sealed record FeederItem(int Id, int DistrictCode, string District, string FeederName, string Recloser, string? Comments);
 
 public sealed class FeederEdit
 {

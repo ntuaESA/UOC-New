@@ -31,7 +31,7 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
     {
         const string sql = """
             DECLARE @Pattern nvarchar(260) = '%' + @Search + '%';
-            SELECT feeder.ID, district.DistrictName AS District, feeder.FeederName, feeder.Recloser, feeder.Comments
+            SELECT feeder.ID, feeder.DistrictCode, district.DistrictName AS District, feeder.FeederName, feeder.Recloser, feeder.Comments
             FROM dbo.Feeders feeder
             JOIN dbo.Districts district ON district.ID = feeder.DistrictCode
             WHERE @Search = '' OR district.DistrictName LIKE @Pattern OR feeder.FeederName LIKE @Pattern OR feeder.Recloser LIKE @Pattern
@@ -284,10 +284,14 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
     public async Task<int> SaveOutageAsync(OutageEdit outage, CancellationToken cancellationToken = default)
     {
         const string insert = """
+            IF NOT EXISTS (SELECT 1 FROM dbo.Feeders WHERE ID=@SubStation AND DistrictCode=@DistrictCode)
+                THROW 50001, 'The selected feeder does not belong to the selected district.', 1;
             INSERT dbo.MomentaryOutage (DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime, WeatherCondition, CauseofOutage, Location, LocationAssociate)
             OUTPUT INSERTED.ID VALUES (@DistrictCode, @EventDateTime, @SubStation, @Comment, @AlarmType, @PhaseTarget, @StartTime, @WeatherCondition, @CauseOfOutage, @Location, @LocationAssociated);
             """;
         const string update = """
+            IF NOT EXISTS (SELECT 1 FROM dbo.Feeders WHERE ID=@SubStation AND DistrictCode=@DistrictCode)
+                THROW 50001, 'The selected feeder does not belong to the selected district.', 1;
             UPDATE dbo.MomentaryOutage SET DistrictCode=@DistrictCode, EventDateTime=@EventDateTime, SubStation=@SubStation,
               Comment=@Comment, AlarmType=@AlarmType, PhaseTarget=@PhaseTarget, StartTime=@StartTime, WeatherCondition=@WeatherCondition,
               CauseofOutage=@CauseOfOutage, Location=@Location, LocationAssociate=@LocationAssociated WHERE ID=@Id; SELECT @Id;

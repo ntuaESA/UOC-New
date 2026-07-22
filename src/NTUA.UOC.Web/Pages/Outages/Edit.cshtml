@@ -1,20 +1,124 @@
 @page
 @model NTUA.UOC.Web.Pages.Outages.EditModel
 @{ ViewData["Title"] = Model.Editor.Id == 0 ? "Add outage" : "Edit outage"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">@(Model.Editor.Id == 0 ? "Add Momentary Outage" : $"Outage #{Model.Editor.Id}")</h5><div class="text-muted small">Record the event, feeder, alarm, conditions, and operational notes.</div></div><a class="btn btn-light btn-sm" asp-page="/Outages/Index">Back to outages</a></div>
-@if(Model.StatusMessage is not null){<div class="notice">@Model.StatusMessage</div>}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-1">@(Model.Editor.Id == 0 ? "Add Momentary Outage" : $"Outage #{Model.Editor.Id}")</h5>
+        <div class="text-muted small">Record the event, feeder, alarm, conditions, and operational notes.</div>
+    </div>
+    <a class="btn btn-light btn-sm" asp-page="/Outages/Index">Back to outages</a>
+</div>
+
+@if (Model.StatusMessage is not null) { <div class="notice">@Model.StatusMessage</div> }
 <div asp-validation-summary="All" class="text-danger small mb-2"></div>
-<form method="post"><input type="hidden" asp-for="Editor.Id"/><div class="row g-3">
-<div class="col-md-4"><label class="form-label">Event date and time</label><input class="form-control form-control-sm" type="datetime-local" asp-for="Editor.EventDateTime"/></div>
-<div class="col-md-4"><label class="form-label">District</label><select class="form-select form-select-sm" asp-for="Editor.DistrictCode"><option value="0">Select…</option>@foreach(var x in Model.Districts){<option value="@x.Id">@x.Name</option>}</select></div>
-<div class="col-md-4"><label class="form-label">Feeder</label><select class="form-select form-select-sm" asp-for="Editor.SubStation"><option value="0">Select…</option>@foreach(var x in Model.Feeders){<option value="@x.Id">@x.District — @x.FeederName</option>}</select></div>
-<div class="col-md-4"><label class="form-label">Alarm type</label><select class="form-select form-select-sm" asp-for="Editor.AlarmType"><option value="0">Select…</option>@foreach(var x in Model.AlarmTypes){<option value="@x.Id">@x.Name</option>}</select></div>
-<div class="col-md-4"><label class="form-label">Phase target</label><select class="form-select form-select-sm" asp-for="Editor.PhaseTarget"><option value="">None</option>@foreach(var x in Model.PhaseCodes){<option value="@x.Id">@x.Name</option>}</select></div>
-<div class="col-md-4"><label class="form-label">Start time</label><input class="form-control form-control-sm" type="time" asp-for="Editor.StartTime"/></div>
-<div class="col-md-6"><label class="form-label">Location</label><input class="form-control form-control-sm" asp-for="Editor.Location"/></div>
-<div class="col-md-3"><label class="form-label">Weather</label><input class="form-control form-control-sm" asp-for="Editor.WeatherCondition"/></div>
-<div class="col-md-3"><label class="form-label">Cause</label><input class="form-control form-control-sm" asp-for="Editor.CauseOfOutage"/></div>
-<div class="col-12"><label class="form-label">Comments</label><textarea class="form-control form-control-sm" rows="4" asp-for="Editor.Comment"></textarea></div>
-<div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="Editor.LocationAssociated"/><label class="form-check-label" asp-for="Editor.LocationAssociated">Location associated with mapped equipment</label></div></div>
-<div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Save outage</button></div>
-</div></form>
+
+<form method="post">
+    <input type="hidden" asp-for="Editor.Id" />
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">Event date and time</label>
+            <input class="form-control form-control-sm" type="datetime-local" asp-for="Editor.EventDateTime" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">District</label>
+            <select class="form-select form-select-sm" asp-for="Editor.DistrictCode">
+                <option value="0">Select…</option>
+                @foreach (var district in Model.Districts) { <option value="@district.Id">@district.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Feeder</label>
+            <select class="form-select form-select-sm" asp-for="Editor.SubStation">
+                <option value="0">Select a district first…</option>
+                @foreach (var feeder in Model.Feeders)
+                {
+                    <option value="@feeder.Id" data-district="@feeder.DistrictCode">@feeder.Recloser - @feeder.FeederName</option>
+                }
+            </select>
+            <div class="form-text">Only feeders assigned to the selected district are shown.</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Alarm type</label>
+            <select class="form-select form-select-sm" asp-for="Editor.AlarmType">
+                <option value="0">Select…</option>
+                @foreach (var alarm in Model.AlarmTypes)
+                {
+                    <option value="@alarm.Id" data-phase-enabled="@string.Equals(alarm.Name, "Open/Close", StringComparison.OrdinalIgnoreCase).ToString().ToLowerInvariant()">@alarm.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Phase target</label>
+            <select class="form-select form-select-sm" asp-for="Editor.PhaseTarget">
+                <option value="">None</option>
+                @foreach (var phase in Model.PhaseCodes) { <option value="@phase.Id">@phase.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-4"><label class="form-label">Start time</label><input class="form-control form-control-sm" type="time" asp-for="Editor.StartTime" /></div>
+        <div class="col-md-6"><label class="form-label">Location</label><input class="form-control form-control-sm" asp-for="Editor.Location" /></div>
+        <div class="col-md-3">
+            <label class="form-label">Weather condition</label>
+            <select class="form-select form-select-sm" asp-for="Editor.WeatherCondition">
+                <option value="">--</option>
+                @foreach (var weather in Model.WeatherConditions) { <option value="@weather">@weather</option> }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Cause of outage</label>
+            <select class="form-select form-select-sm" asp-for="Editor.CauseOfOutage">
+                <option value="">--</option>
+                @foreach (var cause in Model.OutageCauses) { <option value="@cause">@cause</option> }
+            </select>
+        </div>
+        <div class="col-12"><label class="form-label">Comments</label><textarea class="form-control form-control-sm" rows="4" asp-for="Editor.Comment"></textarea></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="Editor.LocationAssociated" /><label class="form-check-label" asp-for="Editor.LocationAssociated">Location associated with mapped equipment</label></div></div>
+        <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Save outage</button></div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(() => {
+    const district = document.getElementById('Editor_DistrictCode');
+    const feeder = document.getElementById('Editor_SubStation');
+    if (!district || !feeder) return;
+
+    const placeholder = feeder.options[0].cloneNode(true);
+    const feederOptions = Array.from(feeder.options).slice(1).map(option => option.cloneNode(true));
+
+    function filterFeeders() {
+        const selectedFeeder = feeder.value;
+        const districtId = district.value;
+        feeder.replaceChildren(placeholder.cloneNode(true));
+
+        feederOptions
+            .filter(option => option.dataset.district === districtId)
+            .forEach(option => feeder.appendChild(option.cloneNode(true)));
+
+        if (Array.from(feeder.options).some(option => option.value === selectedFeeder))
+            feeder.value = selectedFeeder;
+        else
+            feeder.value = '0';
+
+        feeder.disabled = districtId === '0' || districtId === '';
+    }
+
+    district.addEventListener('change', filterFeeders);
+    filterFeeders();
+
+    const alarm = document.getElementById('Editor_AlarmType');
+    const phase = document.getElementById('Editor_PhaseTarget');
+
+    function updatePhaseAvailability() {
+        if (!alarm || !phase) return;
+        const phaseEnabled = alarm.selectedOptions[0]?.dataset.phaseEnabled === 'true';
+        phase.disabled = !phaseEnabled;
+        if (!phaseEnabled) phase.value = '';
+    }
+
+    alarm?.addEventListener('change', updatePhaseAvailability);
+    updatePhaseAvailability();
+})();
+</script>
+}
