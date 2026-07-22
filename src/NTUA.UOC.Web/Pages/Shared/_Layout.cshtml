@@ -22,8 +22,8 @@
                 </span>
             </a>
             <div class="d-flex flex-column align-items-end user-block">
-                <span class="user-title">@(User.Identity?.Name ?? "Authenticated user")</span>
-                <span class="user-subtitle">Windows authenticated session</span>
+                <span class="user-title">@(User.Identity?.Name ?? "Local development user")</span>
+                <span class="user-subtitle">@(User.Identity?.IsAuthenticated == true ? "Windows authenticated session" : "Development session")</span>
             </div>
         </div>
     </nav>
@@ -40,31 +40,32 @@
                 <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Operations</button>
                 <ul class="dropdown-menu">
                     <li><a class="dropdown-item" asp-page="/Outages/Index">Momentary outages</a></li>
-                    <li><span class="dropdown-item disabled">Feeder management</span></li>
-                    <li><span class="dropdown-item disabled">OCR inventory and reads</span></li>
-                    <li><span class="dropdown-item disabled">Operations logbook</span></li>
+                    <li><a class="dropdown-item" asp-page="/Feeders/Index">Feeder management</a></li>
+                    <li><a class="dropdown-item" asp-page="/Ocr/Index">OCR inventory</a></li>
+                    <li><a class="dropdown-item" asp-page="/Logbook/Index">Operations logbook</a></li>
                 </ul>
             </div>
             <div class="dropdown">
                 <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Directory</button>
                 <ul class="dropdown-menu">
                     <li><a class="dropdown-item" asp-page="/PhoneBook/Index">Employee phone book</a></li>
-                    <li><span class="dropdown-item disabled">Standby scheduling</span></li>
-                    <li><span class="dropdown-item disabled">Departments</span></li>
+                    <li><a class="dropdown-item" asp-page="/PhoneBook/Standby">Standby scheduling</a></li>
+                    <li><a class="dropdown-item" asp-page="/PhoneBook/Departments">Departments</a></li>
+                    <li><a class="dropdown-item" asp-page="/PhoneBook/Export">Download phone list</a></li>
                 </ul>
             </div>
             <div class="dropdown">
                 <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Reports</button>
                 <ul class="dropdown-menu">
-                    <li><span class="dropdown-item disabled">Outage reports</span></li>
-                    <li><span class="dropdown-item disabled">Monthly summaries</span></li>
+                    <li><a class="dropdown-item" asp-page="/Outages/Reports">Outage reports</a></li>
+                    <li><a class="dropdown-item" asp-page="/Outages/Reports" asp-route-from="@(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd"))" asp-route-to="@(DateTime.Today.ToString("yyyy-MM-dd"))">Monthly summary</a></li>
                 </ul>
             </div>
             <div class="dropdown ms-auto">
                 <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Access</button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><span class="dropdown-item disabled">User administration</span></li>
-                    <li><span class="dropdown-item disabled">Audit report</span></li>
+                    <li><a class="dropdown-item" asp-page="/Administration/Index">Session access</a></li>
+                    <li><a class="dropdown-item" asp-page="/Administration/Index" asp-fragment="audit">Audit report</a></li>
                 </ul>
             </div>
         </div>

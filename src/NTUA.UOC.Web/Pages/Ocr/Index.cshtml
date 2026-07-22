@@ -1,0 +1,7 @@
+@page
+@model NTUA.UOC.Web.Pages.Ocr.IndexModel
+@{ ViewData["Title"] = "OCR inventory"; }
+<h5 class="mb-1">OCR Inventory</h5><div class="text-muted small mb-3">Live equipment and location inventory. The legacy reads-entry page contained no persisted readings workflow.</div>
+@if(Model.StatusMessage is not null){<div class="notice">@Model.StatusMessage</div>}
+<form method="get" class="d-flex gap-2 mb-3"><input class="form-control form-control-sm" asp-for="Search" placeholder="Equipment, serial, manufacturer, or location"/><button class="btn btn-primary btn-sm">Search</button></form>
+<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Equipment</th><th>Manufacturer / type</th><th>Phase</th><th>Ratings</th><th>Location</th></tr></thead><tbody>@foreach(var item in Model.Items){<tr><td><strong>@item.EquipmentNumber</strong><small>SN @item.SerialNumber · v@item.Version</small></td><td>@item.Manufacturer<small>@item.Type</small></td><td>@item.PhaseAssignment</td><td>@item.ContinuousCurrent A continuous<small>@item.TripCurrent A trip · @item.MaxInterruptCurrent A max · @item.KvBil kV BIL</small></td><td>@item.LocationName<small>Station @item.StationNumber · Line @item.LineNumber · Pole @item.PoleNumber</small></td></tr>}</tbody></table></div>
