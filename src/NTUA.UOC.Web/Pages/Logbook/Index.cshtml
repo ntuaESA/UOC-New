@@ -1,0 +1,10 @@
+@page
+@model NTUA.UOC.Web.Pages.Logbook.IndexModel
+@{ ViewData["Title"] = "Operations logbook"; }
+<h5 class="mb-1">Operations Logbook</h5><div class="text-muted small mb-3">Search recent entries or add a new operational note.</div>
+@if(Model.StatusMessage is not null){<div class="notice">@Model.StatusMessage</div>}
+<div asp-validation-summary="All" class="text-danger small"></div>
+<div class="row g-3"><div class="col-lg-8">
+<form method="get" class="d-flex gap-2 mb-2"><input class="form-control form-control-sm" asp-for="Search" placeholder="Entry or employee"/><button class="btn btn-primary btn-sm">Search</button></form>
+<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Date</th><th>Entry</th><th>User</th></tr></thead><tbody>@foreach(var item in Model.Items){<tr><td class="text-nowrap">@item.EventDate.ToString("g")</td><td>@item.Entry</td><td>@item.EmployeeUser</td></tr>}</tbody></table></div>
+</div><div class="col-lg-4"><div class="card"><div class="card-header">Add logbook entry</div><div class="card-body"><form method="post" asp-page-handler="Add"><textarea class="form-control form-control-sm mb-3" rows="7" asp-for="NewEntry"></textarea><button class="btn btn-primary btn-sm">Add entry</button></form></div></div></div></div>

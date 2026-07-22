@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
             return new SqlConnectionFactory(uocConnectionString, outageConnectionString);
         });
         services.AddScoped<IDashboardService, SqlDashboardService>();
+        services.AddScoped<IUocManagementService, SqlUocManagementService>();
         services.AddScoped<IOutageQueryService, SqlOutageQueryService>();
         services.AddScoped<IEmployeeDirectoryService, SqlEmployeeDirectoryService>();
         return services;

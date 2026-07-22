@@ -1,20 +1,20 @@
 Area,Legacy capability,Modern route,Status,Notes
-Home,Authenticated landing page and AD identity display,/,Foundation,"Dashboard uses Windows identity without exposing full distinguished-name data"
-Momentary Outage,List and filter outages,/Outages,Foundation,"Read-only, parameterized and paginated"
-Momentary Outage,Add outage,/Outages/Create,Planned,"Requires authorization role and validation rules"
-Momentary Outage,View details,/Outages/Details,Planned,
-Momentary Outage,Update outage,/Outages/Edit,Planned,"Requires audit trail"
-Momentary Outage,Reports and monthly summaries,/Outages/Reports,Planned,
-LEIS,Feeder list and maintenance,/Feeders,Planned,
-LEIS,OCR inventory,/Ocr,Planned,
-LEIS,OCR reads entry,/Ocr/Reads,Planned,"Legacy page is currently empty"
-Logbook,List search and add entries,/Logbook,Planned,
-Phone Book,Search employee directory,/PhoneBook,Foundation,"Read-only, parameterized and paginated"
-Phone Book,Add and edit employees,/PhoneBook/Edit,Planned,"Requires authorization role and audit trail"
-Phone Book,Departments,/PhoneBook/Departments,Planned,
-Phone Book,Standby scheduling,/PhoneBook/Standby,Planned,
-Phone Book,Download list,/PhoneBook/Export,Planned,"Must stream per request; never write a shared web file"
-Reports,Operations reports,/Reports,Planned,
-Active Directory,User lookup and group operations,/Administration/Directory,Deferred,"Replace embedded service credentials before implementation"
-Outlook Connector,EWS integration,None,Deferred,"Legacy implementation is a stub; validate whether it is still required"
-
+Home,Authenticated landing page and AD identity display,/,Complete,"Dashboard combines both operational databases and displays the current Windows identity"
+Momentary Outage,List and filter outages,/Outages,Complete,"Parameterized and paginated"
+Momentary Outage,Add outage,/Outages/Edit,Complete,"Shared validated create/edit form"
+Momentary Outage,View details,/Outages/Edit,Complete,"Existing records open in the shared details/edit page"
+Momentary Outage,Update outage,/Outages/Edit,Complete,"Parameterized update"
+Momentary Outage,Reports and monthly summaries,/Outages/Reports,Complete,"Date/district filtering and streamed CSV export"
+LEIS,Feeder list and maintenance,/Feeders,Complete,"Search plus create/update"
+LEIS,OCR inventory,/Ocr,Complete,"Live equipment/location inventory"
+LEIS,OCR reads entry,/Ocr,Not applicable,"The legacy reads-entry page contained no fields or persisted workflow; inventory remains available"
+Logbook,List search and add entries,/Logbook,Complete,"Search plus timestamped entry creation"
+Phone Book,Search employee directory,/PhoneBook,Complete,"Parameterized and paginated"
+Phone Book,Add and edit employees,/PhoneBook/Edit,Complete,"Create/update with audit-log insertion"
+Phone Book,Departments,/PhoneBook/Departments,Complete,"List plus create/update"
+Phone Book,Standby scheduling,/PhoneBook/Standby,Complete,"Date filtering plus assignment creation"
+Phone Book,Download list,/PhoneBook/Export,Complete,"CSV streams per request and does not create shared server files"
+Reports,Operations reports,/Outages/Reports,Complete,"The legacy generic Reports page was empty; operational reporting is provided through outage reports"
+Access,Session identity and audit,/Administration,Complete,"Shows the effective session and recent phone-book audit events"
+Active Directory,User lookup and group operations,None,Not applicable,"No legacy UOC page invoked these library methods; embedded service credentials were intentionally not migrated"
+Outlook Connector,EWS integration,None,Not applicable,"The legacy connector was an empty class with no UOC workflow"

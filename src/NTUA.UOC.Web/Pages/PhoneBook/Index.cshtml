@@ -4,7 +4,7 @@
     ViewData["Title"] = "Employee phone book";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">Employee Phone Book</h5><div class="text-muted small">Search by employee, district, department, title, ID, or radio number.</div></div></div>
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">Employee Phone Book</h5><div class="text-muted small">Search by employee, district, department, title, ID, or radio number.</div></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary btn-sm" asp-page="/PhoneBook/Departments">Departments</a><a class="btn btn-outline-secondary btn-sm" asp-page="/PhoneBook/Standby">Standby</a><a class="btn btn-outline-secondary btn-sm" asp-page="/PhoneBook/Export">Export</a><a class="btn btn-primary btn-sm" asp-page="/PhoneBook/Edit">Add employee</a></div></div>
 <form method="get" class="row g-2 mb-3 align-items-end">
     <div class="col-md-9"><label for="search" class="form-label">Search employees</label><input id="search" class="form-control form-control-sm" asp-for="Search" placeholder="Name, district, title, radio…" /></div>
     <div class="col-md-3"><button class="btn btn-primary btn-sm w-100" type="submit">Search</button></div>
@@ -13,10 +13,10 @@
 @if (Model.Results is not null)
 {
     <div class="text-muted small mb-2">@Model.Results.TotalCount.ToString("N0") matching employees</div>
-    <div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Employee</th><th>Role</th><th>District / department</th><th>Radio</th><th>Phone</th><th>Status</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Employee</th><th>Role</th><th>District / department</th><th>Radio</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody>
     @foreach (var item in Model.Results.Items)
     {
-        <tr><td><strong>@item.LastName, @item.FirstName</strong><small>ID @item.EmployeeId</small></td><td>@item.Title</td><td>@item.District<small>@item.Department</small></td><td>@item.RadioCallNumber</td><td>@item.PrimaryPhone<small>@item.SecondaryPhone</small></td><td><span class="badge @(item.EmploymentStatus ? "bg-success" : "bg-secondary")">@(item.EmploymentStatus ? "Active" : "Inactive")</span></td></tr>
+        <tr><td><strong>@item.LastName, @item.FirstName</strong><small>ID @item.EmployeeId</small></td><td>@item.Title</td><td>@item.District<small>@item.Department</small></td><td>@item.RadioCallNumber</td><td>@item.PrimaryPhone<small>@item.SecondaryPhone</small></td><td><span class="badge @(item.EmploymentStatus ? "bg-success" : "bg-secondary")">@(item.EmploymentStatus ? "Active" : "Inactive")</span></td><td><a class="btn btn-outline-secondary btn-sm" asp-page="/PhoneBook/Edit" asp-route-id="@item.EmployeeId">Edit</a></td></tr>
     }
     </tbody></table></div>
     <nav class="d-flex justify-content-end align-items-center gap-2 mt-3 small" aria-label="Phone-book pages">
