@@ -1,0 +1,30 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Operations overview";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h5 class="mb-1">Utility Operations Center Dashboard</h5>
+        <div class="text-muted small">Current operational activity and application status.</div>
+    </div>
+    <span class="badge text-bg-primary">UOC</span>
+</div>
+
+@if (Model.StatusMessage is not null)
+{
+    <div class="notice">@Model.StatusMessage</div>
+}
+
+<div class="row g-2 mb-3" aria-label="Operational metrics">
+    <div class="col-md-3"><div class="metric-box"><div class="text-muted small">Outages: last 30 days</div><div class="fw-bold fs-5">@(Model.Snapshot?.RecentOutages.ToString("N0") ?? "—")</div></div></div>
+    <div class="col-md-3"><div class="metric-box"><div class="text-muted small">Active employees</div><div class="fw-bold fs-5 text-success">@(Model.Snapshot?.ActiveEmployees.ToString("N0") ?? "—")</div></div></div>
+    <div class="col-md-3"><div class="metric-box"><div class="text-muted small">Configured feeders</div><div class="fw-bold fs-5 text-primary">@(Model.Snapshot?.Feeders.ToString("N0") ?? "—")</div></div></div>
+    <div class="col-md-3"><div class="metric-box"><div class="text-muted small">Logbook: last 7 days</div><div class="fw-bold fs-5 text-warning">@(Model.Snapshot?.RecentLogbookEntries.ToString("N0") ?? "—")</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6"><div class="card h-100"><div class="card-header">Momentary outages</div><div class="card-body"><p class="text-muted small">Search current and historical outage events by district, feeder, location, or cause.</p><a class="btn btn-outline-primary btn-sm" asp-page="/Outages/Index">Open outage list</a></div></div></div>
+    <div class="col-md-6"><div class="card h-100"><div class="card-header">Employee phone book</div><div class="card-body"><p class="text-muted small">Find employees and operations contact numbers without generating shared files.</p><a class="btn btn-outline-primary btn-sm" asp-page="/PhoneBook/Index">Open phone book</a></div></div></div>
+</div>

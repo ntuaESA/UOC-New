@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\NTUA.UOC.Domain\NTUA.UOC.Domain.csproj" />
+  </ItemGroup>
+</Project>
+

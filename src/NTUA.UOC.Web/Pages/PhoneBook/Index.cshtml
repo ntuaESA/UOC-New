@@ -1,0 +1,27 @@
+@page
+@model NTUA.UOC.Web.Pages.PhoneBook.IndexModel
+@{
+    ViewData["Title"] = "Employee phone book";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">Employee Phone Book</h5><div class="text-muted small">Search by employee, district, department, title, ID, or radio number.</div></div></div>
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-9"><label for="search" class="form-label">Search employees</label><input id="search" class="form-control form-control-sm" asp-for="Search" placeholder="Name, district, title, radio…" /></div>
+    <div class="col-md-3"><button class="btn btn-primary btn-sm w-100" type="submit">Search</button></div>
+</form>
+@if (Model.StatusMessage is not null) { <div class="notice">@Model.StatusMessage</div> }
+@if (Model.Results is not null)
+{
+    <div class="text-muted small mb-2">@Model.Results.TotalCount.ToString("N0") matching employees</div>
+    <div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Employee</th><th>Role</th><th>District / department</th><th>Radio</th><th>Phone</th><th>Status</th></tr></thead><tbody>
+    @foreach (var item in Model.Results.Items)
+    {
+        <tr><td><strong>@item.LastName, @item.FirstName</strong><small>ID @item.EmployeeId</small></td><td>@item.Title</td><td>@item.District<small>@item.Department</small></td><td>@item.RadioCallNumber</td><td>@item.PrimaryPhone<small>@item.SecondaryPhone</small></td><td><span class="badge @(item.EmploymentStatus ? "bg-success" : "bg-secondary")">@(item.EmploymentStatus ? "Active" : "Inactive")</span></td></tr>
+    }
+    </tbody></table></div>
+    <nav class="d-flex justify-content-end align-items-center gap-2 mt-3 small" aria-label="Phone-book pages">
+        @if (Model.Results.Page > 1) { <a class="btn btn-outline-secondary btn-sm" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.Results.Page - 1)">Previous</a> }
+        <span class="text-muted">Page @Model.Results.Page of @Math.Max(1, Model.Results.TotalPages)</span>
+        @if (Model.Results.Page < Model.Results.TotalPages) { <a class="btn btn-outline-secondary btn-sm" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.Results.Page + 1)">Next</a> }
+    </nav>
+}

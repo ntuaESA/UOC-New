@@ -1,0 +1,90 @@
+@using Microsoft.Extensions.Options
+@using NTUA.UOC.Application.Models
+@inject IOptions<UocAppInfo> AppInfo
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - NTUA Utility Operations Center</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <nav class="topbar">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a class="d-flex align-items-center gap-2 text-decoration-none" asp-page="/Index">
+                <span class="logo-compact" aria-label="NTUA">NTUA</span>
+                <span>
+                    <span class="brand-compact">NTUA Utility Operations Center</span>
+                    <span class="brand-subtitle">Electric Operations : UOC</span>
+                </span>
+            </a>
+            <div class="d-flex flex-column align-items-end user-block">
+                <span class="user-title">@(User.Identity?.Name ?? "Authenticated user")</span>
+                <span class="user-subtitle">Windows authenticated session</span>
+            </div>
+        </div>
+    </nav>
+
+    <nav class="subnav" aria-label="Primary navigation">
+        <div class="container d-flex align-items-center gap-2">
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Home</button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" asp-page="/Index">Dashboard</a></li>
+                </ul>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Operations</button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" asp-page="/Outages/Index">Momentary outages</a></li>
+                    <li><span class="dropdown-item disabled">Feeder management</span></li>
+                    <li><span class="dropdown-item disabled">OCR inventory and reads</span></li>
+                    <li><span class="dropdown-item disabled">Operations logbook</span></li>
+                </ul>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Directory</button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" asp-page="/PhoneBook/Index">Employee phone book</a></li>
+                    <li><span class="dropdown-item disabled">Standby scheduling</span></li>
+                    <li><span class="dropdown-item disabled">Departments</span></li>
+                </ul>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Reports</button>
+                <ul class="dropdown-menu">
+                    <li><span class="dropdown-item disabled">Outage reports</span></li>
+                    <li><span class="dropdown-item disabled">Monthly summaries</span></li>
+                </ul>
+            </div>
+            <div class="dropdown ms-auto">
+                <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Access</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><span class="dropdown-item disabled">User administration</span></li>
+                    <li><span class="dropdown-item disabled">Audit report</span></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container pt-3 pb-3">
+        <div class="page-card">@RenderBody()</div>
+    </main>
+
+    <footer class="app-footer">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small text-muted"><strong>NTUA</strong> &copy; @DateTime.Now.Year NTUA Operations. All rights reserved.</div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-secondary">@AppInfo.Value.Environment</span>
+                <span class="text-muted small">Version: @AppInfo.Value.Version</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.pdb
+TestResults/
+.idea/
+.vscode/
+appsettings.Local.json
+

@@ -1,0 +1,20 @@
+Area,Legacy capability,Modern route,Status,Notes
+Home,Authenticated landing page and AD identity display,/,Foundation,"Dashboard uses Windows identity without exposing full distinguished-name data"
+Momentary Outage,List and filter outages,/Outages,Foundation,"Read-only, parameterized and paginated"
+Momentary Outage,Add outage,/Outages/Create,Planned,"Requires authorization role and validation rules"
+Momentary Outage,View details,/Outages/Details,Planned,
+Momentary Outage,Update outage,/Outages/Edit,Planned,"Requires audit trail"
+Momentary Outage,Reports and monthly summaries,/Outages/Reports,Planned,
+LEIS,Feeder list and maintenance,/Feeders,Planned,
+LEIS,OCR inventory,/Ocr,Planned,
+LEIS,OCR reads entry,/Ocr/Reads,Planned,"Legacy page is currently empty"
+Logbook,List search and add entries,/Logbook,Planned,
+Phone Book,Search employee directory,/PhoneBook,Foundation,"Read-only, parameterized and paginated"
+Phone Book,Add and edit employees,/PhoneBook/Edit,Planned,"Requires authorization role and audit trail"
+Phone Book,Departments,/PhoneBook/Departments,Planned,
+Phone Book,Standby scheduling,/PhoneBook/Standby,Planned,
+Phone Book,Download list,/PhoneBook/Export,Planned,"Must stream per request; never write a shared web file"
+Reports,Operations reports,/Reports,Planned,
+Active Directory,User lookup and group operations,/Administration/Directory,Deferred,"Replace embedded service credentials before implementation"
+Outlook Connector,EWS integration,None,Deferred,"Legacy implementation is a stub; validate whether it is still required"
+
