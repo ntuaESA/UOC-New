@@ -58,7 +58,7 @@ internal sealed class SqlOutageQueryService(SqlConnectionFactory connections) : 
             PageSize = normalizedPageSize
         };
 
-        await using var connection = connections.Create();
+        await using var connection = connections.CreateMomentaryOutage();
         using var results = await connection.QueryMultipleAsync(
             new CommandDefinition(Sql, parameters, cancellationToken: cancellationToken));
         var count = await results.ReadSingleAsync<long>();

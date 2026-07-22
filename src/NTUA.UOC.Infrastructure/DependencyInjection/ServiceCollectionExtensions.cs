@@ -22,8 +22,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(provider =>
         {
             var options = provider.GetRequiredService<IOptions<UocDataOptions>>().Value;
-            var connectionString = configuration.GetConnectionString(options.ConnectionStringName) ?? string.Empty;
-            return new SqlConnectionFactory(connectionString);
+            var uocConnectionString = configuration.GetConnectionString(options.UocConnectionStringName) ?? string.Empty;
+            var outageConnectionString = configuration.GetConnectionString(options.MomentaryOutageConnectionStringName) ?? string.Empty;
+            return new SqlConnectionFactory(uocConnectionString, outageConnectionString);
         });
         services.AddScoped<IDashboardService, SqlDashboardService>();
         services.AddScoped<IOutageQueryService, SqlOutageQueryService>();

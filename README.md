@@ -26,6 +26,7 @@ Never copy a legacy password into a tracked file. Configure the existing UOC dat
 
 ```powershell
 dotnet user-secrets --project src/NTUA.UOC.Web set "ConnectionStrings:UocDatabase" "<connection string>"
+dotnet user-secrets --project src/NTUA.UOC.Web set "ConnectionStrings:MomentaryOutageDatabase" "<connection string>"
 ```
 
 For IIS or a service account, use the environment variable `ConnectionStrings__UocDatabase` or an approved secret provider.

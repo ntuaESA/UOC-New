@@ -61,7 +61,7 @@ internal sealed class SqlEmployeeDirectoryService(SqlConnectionFactory connectio
             PageSize = normalizedPageSize
         };
 
-        await using var connection = connections.Create();
+        await using var connection = connections.CreateUoc();
         using var results = await connection.QueryMultipleAsync(
             new CommandDefinition(Sql, parameters, cancellationToken: cancellationToken));
         var count = await results.ReadSingleAsync<long>();

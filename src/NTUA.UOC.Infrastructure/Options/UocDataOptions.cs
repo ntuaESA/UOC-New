@@ -4,6 +4,8 @@ public sealed class UocDataOptions
 {
     public const string SectionName = "UocData";
 
-    public string ConnectionStringName { get; init; } = "UocDatabase";
+    public string UocConnectionStringName { get; init; } = "UocDatabase";
+
+    public string MomentaryOutageConnectionStringName { get; init; } = "MomentaryOutageDatabase";
 }
 
