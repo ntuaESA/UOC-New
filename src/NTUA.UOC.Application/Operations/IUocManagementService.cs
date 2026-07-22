@@ -27,7 +27,10 @@ public interface IUocManagementService
 
     Task<OutageEdit?> GetOutageAsync(int id, CancellationToken cancellationToken = default);
     Task<int> SaveOutageAsync(OutageEdit outage, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<OutageReportItem>> GetOutageReportAsync(DateTime from, DateTime to, int? districtId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OutageReportItem>> GetOutageReportAsync(DateTime from, DateTime to, int? districtId, int? feederId = null, string? location = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DistrictOutageTotal>> GetDistrictOutageTotalsAsync(DateTime from, DateTime to, int? districtId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MonthlyOutageTotal>> GetMonthlyOutageTotalsAsync(int year, int? districtId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<int>> GetOutageReportYearsAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<AuditItem>> GetAuditAsync(CancellationToken cancellationToken = default);
 }
@@ -134,6 +137,43 @@ public sealed class OutageEdit
     public bool LocationAssociated { get; set; }
 }
 
-public sealed record OutageReportItem(int Id, DateTime EventDateTime, string District, string Feeder, string AlarmType, string? PhaseCode, string? Location, string? Cause, string? WeatherCondition, string? Comment);
+public sealed record OutageReportItem(
+    int Id,
+    DateTime EventDateTime,
+    TimeSpan? StartTime,
+    string District,
+    string Feeder,
+    string AlarmType,
+    string? PhaseCode,
+    bool LocationAssociated,
+    string? Location,
+    string? Cause,
+    string? WeatherCondition,
+    string? Comment)
+{
+    public DateTime IncidentDateTime => EventDateTime.Date.Add(StartTime ?? EventDateTime.TimeOfDay);
+}
+
+public sealed record DistrictOutageTotal(int FeederId, string Feeder, int Operations);
+
+public sealed record MonthlyOutageTotal(
+    int FeederId,
+    string Feeder,
+    int Jan,
+    int Feb,
+    int Mar,
+    int Apr,
+    int May,
+    int Jun,
+    int Jul,
+    int Aug,
+    int Sep,
+    int Oct,
+    int Nov,
+    int Dec,
+    int Total)
+{
+    public IReadOnlyList<int> Months => [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec];
+}
 
 public sealed record AuditItem(int Id, int EmployeeId, string Details, string? UpdatedBy, DateTime LastUpdated);

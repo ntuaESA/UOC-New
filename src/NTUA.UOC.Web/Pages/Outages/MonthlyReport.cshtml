@@ -1,0 +1,25 @@
+@page
+@model NTUA.UOC.Web.Pages.Outages.MonthlyReportModel
+@{ ViewData["Title"] = "Monthly outage totals"; }
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><h5 class="mb-1">Monthly Outage Totals</h5><div class="text-muted small">Monthly operations by feeder and district.</div></div><a class="btn btn-light btn-sm" asp-page="/Outages/Index">Back to outages</a></div>
+<div class="nav nav-pills gap-2 mb-3"><a class="nav-link" asp-page="/Outages/Reports">Detailed</a><a class="nav-link" asp-page="/Outages/DistrictReport">District totals</a><a class="nav-link active" asp-page="/Outages/MonthlyReport">Monthly totals</a></div>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4"><label class="form-label">District</label><select class="form-select form-select-sm" asp-for="DistrictId"><option value="">All districts</option>@foreach (var district in Model.Districts) { <option value="@district.Id">@district.Name</option> }</select></div>
+    <div class="col-md-4"><label class="form-label">Year</label><select class="form-select form-select-sm" asp-for="Year">@foreach (var year in Model.Years) { <option value="@year">@year</option> }</select></div>
+    <div class="col-md-4"><button class="btn btn-primary btn-sm w-100">Run report</button></div>
+</form>
+
+<div class="row g-3 mb-3"><div class="col-md-6"><div class="metric-box"><div class="text-muted small">Total operations in @Model.Year</div><div class="fw-bold fs-5">@Model.TotalOperations.ToString("N0")</div></div></div><div class="col-md-6"><div class="metric-box"><div class="text-muted small">Feeders represented</div><div class="fw-bold fs-5">@Model.Items.Count.ToString("N0")</div></div></div></div>
+
+<div class="card mb-3"><div class="card-header">Operations by month</div><div class="card-body"><div class="d-flex align-items-end gap-2" style="height:220px">
+    @for (var month = 0; month < 12; month++)
+    {
+        var count = Model.MonthTotals.Count > month ? Model.MonthTotals[month] : 0;
+        <div class="d-flex flex-column justify-content-end align-items-center h-100 flex-fill"><small class="fw-bold">@count</small><div class="bg-primary w-100 rounded-top" style="height:@Model.BarHeight(count)%" title="@MonthlyReportModel.MonthNames[month]: @count"></div><small class="mt-1">@MonthlyReportModel.MonthNames[month]</small></div>
+    }
+</div></div></div>
+
+<div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-success btn-sm" asp-page-handler="Export" asp-route-year="@Model.Year" asp-route-districtId="@Model.DistrictId">Export Excel</a></div>
+<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Feeder</th>@foreach (var month in MonthlyReportModel.MonthNames) { <th class="text-end">@month</th> }<th class="text-end">Total</th></tr></thead><tbody>@foreach (var item in Model.Items) { <tr><td class="text-nowrap">@item.Feeder</td>@foreach (var count in item.Months) { <td class="text-end">@count</td> }<td class="text-end fw-bold">@item.Total</td></tr> }</tbody></table></div>

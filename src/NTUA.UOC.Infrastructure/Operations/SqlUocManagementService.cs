@@ -300,12 +300,13 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
         return await connection.QuerySingleAsync<int>(new CommandDefinition(outage.Id == 0 ? insert : update, outage, cancellationToken: cancellationToken));
     }
 
-    public async Task<IReadOnlyList<OutageReportItem>> GetOutageReportAsync(DateTime from, DateTime to, int? districtId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OutageReportItem>> GetOutageReportAsync(DateTime from, DateTime to, int? districtId, int? feederId = null, string? location = null, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT outage.ID, outage.EventDateTime, district.DistrictName AS District, feeder.FeederName AS Feeder,
-                   alarm.AlarmType, phase.PhaseCode, outage.Location, outage.CauseofOutage AS Cause,
-                   outage.WeatherCondition, outage.Comment
+            SELECT outage.ID, outage.EventDateTime, outage.StartTime, district.DistrictName AS District,
+                   feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                   alarm.AlarmType, phase.PhaseCode, outage.LocationAssociate AS LocationAssociated,
+                   outage.Location, outage.CauseofOutage AS Cause, outage.WeatherCondition, outage.Comment
             FROM dbo.MomentaryOutage outage
             JOIN dbo.Districts district ON district.ID=outage.DistrictCode
             JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
@@ -313,10 +314,71 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
             LEFT JOIN dbo.PhaseCodes phase ON phase.ID=outage.PhaseTarget
             WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
               AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+              AND (@FeederId IS NULL OR outage.SubStation=@FeederId)
+              AND (@Location = '' OR outage.Location LIKE '%' + @Location + '%')
             ORDER BY outage.EventDateTime DESC, outage.ID DESC;
             """;
         await using var connection = connections.CreateMomentaryOutage();
-        return (await connection.QueryAsync<OutageReportItem>(new CommandDefinition(sql, new { From = from.Date, To = to.Date, DistrictId = districtId }, cancellationToken: cancellationToken))).AsList();
+        return (await connection.QueryAsync<OutageReportItem>(new CommandDefinition(sql, new
+        {
+            From = from.Date,
+            To = to.Date,
+            DistrictId = districtId,
+            FeederId = feederId,
+            Location = (location ?? string.Empty).Trim()
+        }, cancellationToken: cancellationToken))).AsList();
+    }
+
+    public async Task<IReadOnlyList<DistrictOutageTotal>> GetDistrictOutageTotalsAsync(DateTime from, DateTime to, int? districtId, CancellationToken cancellationToken = default)
+    {
+        const string sql = """
+            SELECT feeder.ID AS FeederId, feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                   COUNT(*) AS Operations
+            FROM dbo.MomentaryOutage outage
+            JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
+            WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
+              AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+            GROUP BY feeder.ID, feeder.Recloser, feeder.FeederName
+            ORDER BY feeder.Recloser, feeder.FeederName;
+            """;
+        await using var connection = connections.CreateMomentaryOutage();
+        return (await connection.QueryAsync<DistrictOutageTotal>(new CommandDefinition(sql, new { From = from.Date, To = to.Date, DistrictId = districtId }, cancellationToken: cancellationToken))).AsList();
+    }
+
+    public async Task<IReadOnlyList<MonthlyOutageTotal>> GetMonthlyOutageTotalsAsync(int year, int? districtId, CancellationToken cancellationToken = default)
+    {
+        const string sql = """
+            SELECT feeder.ID AS FeederId, feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=1 THEN 1 ELSE 0 END) AS Jan,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=2 THEN 1 ELSE 0 END) AS Feb,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=3 THEN 1 ELSE 0 END) AS Mar,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=4 THEN 1 ELSE 0 END) AS Apr,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=5 THEN 1 ELSE 0 END) AS May,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=6 THEN 1 ELSE 0 END) AS Jun,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=7 THEN 1 ELSE 0 END) AS Jul,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=8 THEN 1 ELSE 0 END) AS Aug,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=9 THEN 1 ELSE 0 END) AS Sep,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=10 THEN 1 ELSE 0 END) AS Oct,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=11 THEN 1 ELSE 0 END) AS Nov,
+                   SUM(CASE WHEN MONTH(outage.EventDateTime)=12 THEN 1 ELSE 0 END) AS Dec,
+                   COUNT(*) AS Total
+            FROM dbo.MomentaryOutage outage
+            JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
+            WHERE outage.EventDateTime >= DATEFROMPARTS(@Year, 1, 1)
+              AND outage.EventDateTime < DATEFROMPARTS(@Year + 1, 1, 1)
+              AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+            GROUP BY feeder.ID, feeder.Recloser, feeder.FeederName
+            ORDER BY feeder.Recloser, feeder.FeederName;
+            """;
+        await using var connection = connections.CreateMomentaryOutage();
+        return (await connection.QueryAsync<MonthlyOutageTotal>(new CommandDefinition(sql, new { Year = year, DistrictId = districtId }, cancellationToken: cancellationToken))).AsList();
+    }
+
+    public async Task<IReadOnlyList<int>> GetOutageReportYearsAsync(CancellationToken cancellationToken = default)
+    {
+        const string sql = "SELECT DISTINCT YEAR(EventDateTime) FROM dbo.MomentaryOutage ORDER BY YEAR(EventDateTime) DESC;";
+        await using var connection = connections.CreateMomentaryOutage();
+        return (await connection.QueryAsync<int>(new CommandDefinition(sql, cancellationToken: cancellationToken))).AsList();
     }
 
     public async Task<IReadOnlyList<AuditItem>> GetAuditAsync(CancellationToken cancellationToken = default)

@@ -60,8 +60,9 @@
             <div class="dropdown">
                 <button class="btn btn-sm btn-light dropdown-toggle nav-menu-btn" type="button" data-bs-toggle="dropdown">Reports</button>
                 <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" asp-page="/Outages/Reports">Outage reports</a></li>
-                    <li><a class="dropdown-item" asp-page="/Outages/Reports" asp-route-from="@(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd"))" asp-route-to="@(DateTime.Today.ToString("yyyy-MM-dd"))">Monthly summary</a></li>
+                    <li><a class="dropdown-item" asp-page="/Outages/Reports">Detailed outage report</a></li>
+                    <li><a class="dropdown-item" asp-page="/Outages/DistrictReport">District outage totals</a></li>
+                    <li><a class="dropdown-item" asp-page="/Outages/MonthlyReport">Monthly outage totals</a></li>
                 </ul>
             </div>
             <div class="dropdown ms-auto">

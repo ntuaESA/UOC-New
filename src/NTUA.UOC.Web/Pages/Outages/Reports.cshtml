@@ -1,7 +1,53 @@
 @page
 @model NTUA.UOC.Web.Pages.Outages.ReportsModel
-@{ ViewData["Title"] = "Outage reports"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">Outage Reports</h5><div class="text-muted small">Filter operational events and export the result as CSV.</div></div><a class="btn btn-light btn-sm" asp-page="/Outages/Index">Back</a></div>
-<form method="get" class="row g-2 mb-3 align-items-end"><div class="col-md-3"><label class="form-label">From</label><input class="form-control form-control-sm" type="date" asp-for="From"/></div><div class="col-md-3"><label class="form-label">To</label><input class="form-control form-control-sm" type="date" asp-for="To"/></div><div class="col-md-4"><label class="form-label">District</label><select class="form-select form-select-sm" asp-for="DistrictId"><option value="">All districts</option>@foreach(var d in Model.Districts){<option value="@d.Id">@d.Name</option>}</select></div><div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Run report</button></div></form>
-<div class="d-flex justify-content-between mb-2"><span class="text-muted small">@Model.Items.Count.ToString("N0") events</span><a class="btn btn-outline-secondary btn-sm" asp-page-handler="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-districtId="@Model.DistrictId">Export CSV</a></div>
-<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Date</th><th>District / feeder</th><th>Alarm / phase</th><th>Location</th><th>Cause</th></tr></thead><tbody>@foreach(var x in Model.Items){<tr><td class="text-nowrap">@x.EventDateTime.ToString("g")</td><td>@x.District<small>@x.Feeder</small></td><td>@x.AlarmType<small>@x.PhaseCode</small></td><td>@x.Location</td><td>@x.Cause<small>@x.Comment</small></td></tr>}</tbody></table></div>
+@{ ViewData["Title"] = "Detailed outage report"; }
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div><h5 class="mb-1">Detailed Outage Report</h5><div class="text-muted small">Legacy report by substation with modern filtering and Excel export.</div></div>
+    <a class="btn btn-light btn-sm" asp-page="/Outages/Index">Back to outages</a>
+</div>
+
+<div class="nav nav-pills gap-2 mb-3">
+    <a class="nav-link active" asp-page="/Outages/Reports">Detailed</a>
+    <a class="nav-link" asp-page="/Outages/DistrictReport">District totals</a>
+    <a class="nav-link" asp-page="/Outages/MonthlyReport">Monthly totals</a>
+</div>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-2"><label class="form-label">From</label><input class="form-control form-control-sm" type="date" asp-for="From" /></div>
+    <div class="col-md-2"><label class="form-label">To</label><input class="form-control form-control-sm" type="date" asp-for="To" /></div>
+    <div class="col-md-2"><label class="form-label">District</label><select class="form-select form-select-sm" asp-for="DistrictId"><option value="">All districts</option>@foreach (var district in Model.Districts) { <option value="@district.Id">@district.Name</option> }</select></div>
+    <div class="col-md-3"><label class="form-label">Feeder</label><select class="form-select form-select-sm" asp-for="FeederId"><option value="">All feeders</option>@foreach (var feeder in Model.Feeders) { <option value="@feeder.Id" data-district="@feeder.DistrictCode">@feeder.Recloser - @feeder.FeederName</option> }</select></div>
+    <div class="col-md-2"><label class="form-label">Location</label><input class="form-control form-control-sm" asp-for="Location" /></div>
+    <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Run</button></div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="text-muted small">@Model.Items.Count.ToString("N0") events</span>
+    <a class="btn btn-outline-success btn-sm" asp-page-handler="Export" asp-all-route-data="@(new Dictionary<string,string>{["from"]=Model.From.ToString("yyyy-MM-dd"),["to"]=Model.To.ToString("yyyy-MM-dd"),["districtId"]=Model.DistrictId?.ToString() ?? "",["feederId"]=Model.FeederId?.ToString() ?? "",["location"]=Model.Location ?? ""})">Export Excel</a>
+</div>
+
+<div class="table-responsive"><table class="table table-sm table-striped align-middle">
+    <thead><tr><th>Incident</th><th>District</th><th>Feeder</th><th>Alarm / phase</th><th>Outage</th><th>Location</th><th>Cause / weather</th><th>Comments</th></tr></thead>
+    <tbody>@foreach (var item in Model.Items) { <tr><td class="text-nowrap">@item.IncidentDateTime.ToString("g")</td><td>@item.District</td><td>@item.Feeder</td><td>@item.AlarmType<small>@item.PhaseCode</small></td><td>@(item.LocationAssociated ? "Yes" : "No")</td><td>@item.Location</td><td>@(item.Cause ?? "N/A")<small>@(item.WeatherCondition ?? "N/A")</small></td><td>@item.Comment</td></tr> }</tbody>
+</table></div>
+
+@section Scripts {
+<script>
+(() => {
+    const district = document.getElementById('DistrictId');
+    const feeder = document.getElementById('FeederId');
+    if (!district || !feeder) return;
+    const placeholder = feeder.options[0].cloneNode(true);
+    const options = Array.from(feeder.options).slice(1).map(option => option.cloneNode(true));
+    function filterFeeders() {
+        const selected = feeder.value;
+        feeder.replaceChildren(placeholder.cloneNode(true));
+        options.filter(option => !district.value || option.dataset.district === district.value).forEach(option => feeder.appendChild(option.cloneNode(true)));
+        feeder.value = Array.from(feeder.options).some(option => option.value === selected) ? selected : '';
+    }
+    district.addEventListener('change', filterFeeders);
+    filterFeeders();
+})();
+</script>
+}

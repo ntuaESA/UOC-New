@@ -1,0 +1,34 @@
+@page
+@model NTUA.UOC.Web.Pages.Outages.DistrictReportModel
+@{ ViewData["Title"] = "District outage totals"; }
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div><h5 class="mb-1">District Outage Totals</h5><div class="text-muted small">Operations grouped by feeder for the selected district and dates.</div></div>
+    <a class="btn btn-light btn-sm" asp-page="/Outages/Index">Back to outages</a>
+</div>
+
+<div class="nav nav-pills gap-2 mb-3"><a class="nav-link" asp-page="/Outages/Reports">Detailed</a><a class="nav-link active" asp-page="/Outages/DistrictReport">District totals</a><a class="nav-link" asp-page="/Outages/MonthlyReport">Monthly totals</a></div>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-3"><label class="form-label">From</label><input class="form-control form-control-sm" type="date" asp-for="From" /></div>
+    <div class="col-md-3"><label class="form-label">To</label><input class="form-control form-control-sm" type="date" asp-for="To" /></div>
+    <div class="col-md-4"><label class="form-label">District</label><select class="form-select form-select-sm" asp-for="DistrictId"><option value="">All districts</option>@foreach (var district in Model.Districts) { <option value="@district.Id">@district.Name</option> }</select></div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Run report</button></div>
+</form>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="metric-box"><div class="text-muted small">Total operations</div><div class="fw-bold fs-5">@Model.TotalOperations.ToString("N0")</div></div></div>
+    <div class="col-md-4"><div class="metric-box"><div class="text-muted small">Feeders represented</div><div class="fw-bold fs-5">@Model.Items.Count.ToString("N0")</div></div></div>
+    <div class="col-md-4"><div class="metric-box"><div class="text-muted small">Highest feeder count</div><div class="fw-bold fs-5">@(Model.Items.Count == 0 ? 0 : Model.Items.Max(item => item.Operations))</div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-header">Operations by feeder</div><div class="card-body">
+    @if (Model.Items.Count == 0) { <div class="text-muted">No outages match these filters.</div> }
+    @foreach (var item in Model.Items.OrderByDescending(item => item.Operations))
+    {
+        <div class="mb-2"><div class="d-flex justify-content-between small"><span>@item.Feeder</span><strong>@item.Operations</strong></div><div class="progress" role="img" aria-label="@item.Feeder: @item.Operations operations"><div class="progress-bar" style="width:@Model.BarWidth(item.Operations)%"></div></div></div>
+    }
+</div></div>
+
+<div class="d-flex justify-content-end mb-2"><a class="btn btn-outline-success btn-sm" asp-page-handler="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-districtId="@Model.DistrictId">Export Excel</a></div>
+<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Feeder</th><th class="text-end">Operations</th></tr></thead><tbody>@foreach (var item in Model.Items) { <tr><td>@item.Feeder</td><td class="text-end">@item.Operations</td></tr> }</tbody></table></div>
