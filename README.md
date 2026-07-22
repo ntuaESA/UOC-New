@@ -39,3 +39,7 @@ dotnet run --project src/NTUA.UOC.Web
 ```
 
 The application intentionally shows a configuration message when no database connection is supplied; it does not fall back to an embedded credential.
+
+## Local authentication
+
+Production pages require Windows authentication. Local Development runs permit anonymous page access so the application can be previewed when a browser or IIS Express does not complete the Windows-authentication handshake. The bypass is enabled only by `appsettings.Development.json` and cannot apply when the environment is Production.
