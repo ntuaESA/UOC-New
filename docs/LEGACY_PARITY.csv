@@ -8,7 +8,7 @@ Momentary Outage,Reports and monthly summaries,/Outages/Reports,Complete,"Date/d
 LEIS,Feeder list and maintenance,/Feeders,Complete,"Search plus create/update"
 LEIS,OCR inventory,/Ocr,Complete,"Live equipment/location inventory"
 LEIS,OCR reads entry,/Ocr,Not applicable,"The legacy reads-entry page contained no fields or persisted workflow; inventory remains available"
-Logbook,List search and add entries,/Logbook,Complete,"Search plus timestamped entry creation"
+Logbook,List search add update and Excel export,/Logbook,Complete,"Editable date/time, utility classification, and repair notification tracking"
 Phone Book,Search employee directory,/PhoneBook,Complete,"Parameterized and paginated"
 Phone Book,Add and edit employees,/PhoneBook/Edit,Complete,"Create/update with audit-log insertion"
 Phone Book,Departments,/PhoneBook/Departments,Complete,"List plus create/update"

@@ -1,10 +1,45 @@
 @page
 @model NTUA.UOC.Web.Pages.Logbook.IndexModel
 @{ ViewData["Title"] = "Operations logbook"; }
-<h5 class="mb-1">Operations Logbook</h5><div class="text-muted small mb-3">Search recent entries or add a new operational note.</div>
-@if(Model.StatusMessage is not null){<div class="notice">@Model.StatusMessage</div>}
-<div asp-validation-summary="All" class="text-danger small"></div>
-<div class="row g-3"><div class="col-lg-8">
-<form method="get" class="d-flex gap-2 mb-2"><input class="form-control form-control-sm" asp-for="Search" placeholder="Entry or employee"/><button class="btn btn-primary btn-sm">Search</button></form>
-<div class="table-responsive"><table class="table table-sm table-striped"><thead><tr><th>Date</th><th>Entry</th><th>User</th></tr></thead><tbody>@foreach(var item in Model.Items){<tr><td class="text-nowrap">@item.EventDate.ToString("g")</td><td>@item.Entry</td><td>@item.EmployeeUser</td></tr>}</tbody></table></div>
-</div><div class="col-lg-4"><div class="card"><div class="card-header">Add logbook entry</div><div class="card-body"><form method="post" asp-page-handler="Add"><textarea class="form-control form-control-sm mb-3" rows="7" asp-for="NewEntry"></textarea><button class="btn btn-primary btn-sm">Add entry</button></form></div></div></div></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h5 class="mb-1">Operations Logbook</h5>
+        <div class="text-muted small">Search, update, and export operational incidents.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success btn-sm" asp-page-handler="Excel" asp-route-search="@Model.Search">Export to Excel</a>
+        <a class="btn btn-primary btn-sm" asp-page="/Logbook/Edit">Add logbook entry</a>
+    </div>
+</div>
+
+@if (Model.StatusMessage is not null) { <div class="notice">@Model.StatusMessage</div> }
+
+<form method="get" class="d-flex gap-2 mb-3">
+    <input class="form-control form-control-sm" asp-for="Search" placeholder="Entry, employee, utility, or notification number" />
+    <button class="btn btn-primary btn-sm">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Search)) { <a class="btn btn-outline-secondary btn-sm" asp-page="/Logbook/Index">Clear</a> }
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+        <thead><tr><th>Date</th><th>Time</th><th>Utility</th><th>Entry</th><th>Repair notification</th><th>User</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td class="text-nowrap">@item.EventDate.ToString("MMM d, yyyy")</td>
+                <td class="text-nowrap">@item.EventDate.ToString("h:mm tt")</td>
+                <td>@(item.Utility ?? "Not assigned")</td>
+                <td>@item.Entry</td>
+                <td>
+                    <span class="badge @(item.NotificationStatus == "Pending" ? "text-bg-warning" : item.NotificationStatus == "Created" ? "text-bg-success" : "text-bg-secondary")">@item.NotificationStatus</span>
+                    @if (!string.IsNullOrWhiteSpace(item.RepairNotificationNumber)) { <small>@item.RepairNotificationNumber</small> }
+                </td>
+                <td>@item.EmployeeUser</td>
+                <td><a class="btn btn-outline-secondary btn-sm" asp-page="/Logbook/Edit" asp-route-id="@item.Id">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

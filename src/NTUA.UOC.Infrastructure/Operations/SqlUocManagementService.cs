@@ -60,20 +60,95 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
     {
         const string sql = """
             DECLARE @Pattern nvarchar(260) = '%' + @Search + '%';
-            SELECT TOP (500) ID, LogBook AS Entry, EmployeeUser, EventDate
-            FROM dbo.Logbook
-            WHERE @Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern
-            ORDER BY EventDate DESC, ID DESC;
+            IF COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL
+            BEGIN
+                SELECT TOP (500) ID, LogBook AS Entry, EmployeeUser, EventDate,
+                       CAST(NULL AS nvarchar(30)) AS Utility, CAST(0 AS bit) AS RepairNotificationRequired,
+                       CAST(NULL AS nvarchar(100)) AS RepairNotificationNumber,
+                       CAST(NULL AS datetime2) AS RepairNotificationCreatedDate
+                FROM dbo.Logbook
+                WHERE @Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern
+                ORDER BY EventDate DESC, ID DESC;
+            END
+            ELSE
+            BEGIN
+                SELECT TOP (500) ID, LogBook AS Entry, EmployeeUser, EventDate, Utility,
+                       RepairNotificationRequired, RepairNotificationNumber, RepairNotificationCreatedDate
+                FROM dbo.Logbook
+                WHERE @Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern
+                   OR Utility LIKE @Pattern OR RepairNotificationNumber LIKE @Pattern
+                ORDER BY EventDate DESC, ID DESC;
+            END
             """;
         await using var connection = connections.CreateUoc();
         return (await connection.QueryAsync<LogbookItem>(new CommandDefinition(sql, new { Search = (search ?? string.Empty).Trim() }, cancellationToken: cancellationToken))).AsList();
     }
 
-    public async Task<int> AddLogbookEntryAsync(string entry, string user, CancellationToken cancellationToken = default)
+    public async Task<LogbookEdit?> GetLogbookEntryAsync(int id, CancellationToken cancellationToken = default)
     {
-        const string sql = "INSERT dbo.Logbook (LogBook, EmployeeUser, EventDate) OUTPUT INSERTED.ID VALUES (@Entry, @User, GETDATE());";
+        const string sql = """
+            IF COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL
+                SELECT ID, LogBook AS Entry, CONVERT(date, EventDate) AS EventDate,
+                       CONVERT(time, EventDate) AS EventTime, CAST(NULL AS nvarchar(30)) AS Utility,
+                       CAST(0 AS bit) AS RepairNotificationRequired, CAST(NULL AS nvarchar(100)) AS RepairNotificationNumber,
+                       CAST(NULL AS datetime2) AS RepairNotificationCreatedDate
+                FROM dbo.Logbook WHERE ID=@Id;
+            ELSE
+                SELECT ID, LogBook AS Entry, CONVERT(date, EventDate) AS EventDate,
+                       CONVERT(time, EventDate) AS EventTime, Utility, RepairNotificationRequired,
+                       RepairNotificationNumber, RepairNotificationCreatedDate
+                FROM dbo.Logbook WHERE ID=@Id;
+            """;
         await using var connection = connections.CreateUoc();
-        return await connection.QuerySingleAsync<int>(new CommandDefinition(sql, new { Entry = entry.Trim(), User = user }, cancellationToken: cancellationToken));
+        return await connection.QuerySingleOrDefaultAsync<LogbookEdit>(new CommandDefinition(sql, new { Id = id }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<int> SaveLogbookEntryAsync(LogbookEdit entry, string user, CancellationToken cancellationToken = default)
+    {
+        const string migrationCheck = "SELECT CASE WHEN COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL THEN 0 ELSE 1 END;";
+        const string insert = """
+            INSERT dbo.Logbook (LogBook, EmployeeUser, EventDate, Utility, RepairNotificationRequired,
+                RepairNotificationNumber, RepairNotificationCreatedDate)
+            OUTPUT INSERTED.ID VALUES (@Entry, @User, @CombinedEventDate, @Utility,
+                @RepairNotificationRequired, @RepairNotificationNumber, @RepairNotificationCreatedDate);
+            """;
+        const string update = """
+            UPDATE dbo.Logbook SET LogBook=@Entry, EmployeeUser=@User, EventDate=@CombinedEventDate,
+                Utility=@Utility, RepairNotificationRequired=@RepairNotificationRequired,
+                RepairNotificationNumber=@RepairNotificationNumber,
+                RepairNotificationCreatedDate=@RepairNotificationCreatedDate
+            WHERE ID=@Id;
+            """;
+
+        if (entry.EventDate is not { } eventDate || entry.EventTime is not { } eventTime)
+            throw new ArgumentException("Event date and event time are required.", nameof(entry));
+
+        var combinedEventDate = eventDate.Date.Add(eventTime);
+        var notificationNumber = string.IsNullOrWhiteSpace(entry.RepairNotificationNumber) ? null : entry.RepairNotificationNumber.Trim();
+        DateTime? notificationCreatedDate = notificationNumber is null ? null : entry.RepairNotificationCreatedDate ?? DateTime.Now;
+
+        await using var connection = connections.CreateUoc();
+        await connection.OpenAsync(cancellationToken);
+        if (await connection.ExecuteScalarAsync<int>(new CommandDefinition(migrationCheck, cancellationToken: cancellationToken)) == 0)
+            throw new InvalidOperationException("The Logbook database enhancement has not been installed. Run database/001_logbook_enhancements.sql first.");
+
+        var id = entry.Id;
+        var values = new
+        {
+            entry.Id,
+            Entry = entry.Entry.Trim(),
+            User = user,
+            CombinedEventDate = combinedEventDate,
+            Utility = entry.Utility,
+            entry.RepairNotificationRequired,
+            RepairNotificationNumber = notificationNumber,
+            RepairNotificationCreatedDate = notificationCreatedDate
+        };
+        if (id == 0)
+            id = await connection.QuerySingleAsync<int>(new CommandDefinition(insert, values, cancellationToken: cancellationToken));
+        else
+            await connection.ExecuteAsync(new CommandDefinition(update, values, cancellationToken: cancellationToken));
+        return id;
     }
 
     public async Task<IReadOnlyList<DepartmentItem>> GetDepartmentsAsync(CancellationToken cancellationToken = default)

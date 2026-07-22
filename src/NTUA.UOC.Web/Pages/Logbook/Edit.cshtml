@@ -1,0 +1,55 @@
+@page "{id:int?}"
+@model NTUA.UOC.Web.Pages.Logbook.EditModel
+@{ ViewData["Title"] = Model.Editor.Id == 0 ? "Add logbook entry" : "Edit logbook entry"; }
+
+<h5 class="mb-1">@(Model.Editor.Id == 0 ? "Add logbook entry" : $"Edit logbook entry #{Model.Editor.Id}")</h5>
+<div class="text-muted small mb-3">Event date and time are stored together but can be edited separately.</div>
+
+@if (Model.StatusMessage is not null) { <div class="notice">@Model.StatusMessage</div> }
+<div asp-validation-summary="All" class="text-danger small"></div>
+
+<form method="post" class="card">
+    <div class="card-body">
+        <input type="hidden" asp-for="Editor.Id" />
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" asp-for="Editor.Utility">Utility</label>
+                <select class="form-select form-select-sm" asp-for="Editor.Utility">
+                    <option value="">Select a utility</option>
+                    @foreach (var utility in Model.Utilities) { <option value="@utility">@utility</option> }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="Editor.EventDate">Event date</label>
+                <input class="form-control form-control-sm" type="date" asp-for="Editor.EventDate" asp-format="{0:yyyy-MM-dd}" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="Editor.EventTime">Event time</label>
+                <input class="form-control form-control-sm" type="time" asp-for="Editor.EventTime" asp-format="{0:hh\:mm}" />
+            </div>
+            <div class="col-12">
+                <label class="form-label" asp-for="Editor.Entry">Log entry</label>
+                <textarea class="form-control form-control-sm" rows="7" asp-for="Editor.Entry"></textarea>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" asp-for="Editor.RepairNotificationRequired" />
+                    <label class="form-check-label" asp-for="Editor.RepairNotificationRequired">A repair notification is required</label>
+                </div>
+                <div class="form-text">Leave the notification number blank while it is pending. Return to this entry later to record the created notification.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="Editor.RepairNotificationNumber">Repair notification number</label>
+                <input class="form-control form-control-sm" asp-for="Editor.RepairNotificationNumber" placeholder="Add after the repair notification is created" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" asp-for="Editor.RepairNotificationCreatedDate">Notification created date</label>
+                <input class="form-control form-control-sm" type="date" asp-for="Editor.RepairNotificationCreatedDate" asp-format="{0:yyyy-MM-dd}" />
+            </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+        <button class="btn btn-primary btn-sm">Save entry</button>
+        <a class="btn btn-outline-secondary btn-sm" asp-page="/Logbook/Index">Cancel</a>
+    </div>
+</form>

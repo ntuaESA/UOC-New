@@ -10,6 +10,12 @@ This solution is the .NET 8 replacement for the legacy UOC ASP.NET Web Forms por
 - configuration supplied outside source control
 - incremental workflow migration backed by a parity checklist
 
+## Database migrations
+
+Run migrations against the configured database before deploying the application version that uses them.
+
+- `database/001_logbook_enhancements.sql` adds utility classification and repair-notification columns directly to `dbo.Logbook`. The script is idempotent and preserves existing rows.
+
 The legacy projects remain in the repository as requirements and data-contract references. They are not linked into the modern solution.
 
 ## Current vertical slices

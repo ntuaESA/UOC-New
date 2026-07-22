@@ -10,7 +10,8 @@ public interface IUocManagementService
     Task<int> SaveFeederAsync(FeederEdit feeder, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<LogbookItem>> GetLogbookAsync(string? search, CancellationToken cancellationToken = default);
-    Task<int> AddLogbookEntryAsync(string entry, string user, CancellationToken cancellationToken = default);
+    Task<LogbookEdit?> GetLogbookEntryAsync(int id, CancellationToken cancellationToken = default);
+    Task<int> SaveLogbookEntryAsync(LogbookEdit entry, string user, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<DepartmentItem>> GetDepartmentsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LookupItem>> GetPhoneDistrictsAsync(CancellationToken cancellationToken = default);
@@ -44,7 +45,37 @@ public sealed class FeederEdit
     public string? Comments { get; set; }
 }
 
-public sealed record LogbookItem(int Id, string Entry, string EmployeeUser, DateTime EventDate);
+public static class LogbookUtilities
+{
+    public static readonly IReadOnlyList<string> All = ["Gas", "Water", "Electric", "Telecommunication", "Other"];
+}
+
+public sealed record LogbookItem(
+    int Id,
+    string Entry,
+    string EmployeeUser,
+    DateTime EventDate,
+    string? Utility,
+    bool RepairNotificationRequired,
+    string? RepairNotificationNumber,
+    DateTime? RepairNotificationCreatedDate)
+{
+    public string NotificationStatus => !RepairNotificationRequired
+        ? "Not required"
+        : string.IsNullOrWhiteSpace(RepairNotificationNumber) ? "Pending" : "Created";
+}
+
+public sealed class LogbookEdit
+{
+    public int Id { get; set; }
+    public string Entry { get; set; } = string.Empty;
+    public DateTime? EventDate { get; set; } = DateTime.Today;
+    public TimeSpan? EventTime { get; set; } = new(DateTime.Now.Hour, DateTime.Now.Minute, 0);
+    public string Utility { get; set; } = string.Empty;
+    public bool RepairNotificationRequired { get; set; }
+    public string? RepairNotificationNumber { get; set; }
+    public DateTime? RepairNotificationCreatedDate { get; set; }
+}
 
 public sealed record DepartmentItem(int DivisionId, string DivisionCode, string DivisionName, string DistrictCode, string DistrictName);
 

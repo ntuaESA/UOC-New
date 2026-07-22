@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\NTUA.UOC.Application\NTUA.UOC.Application.csproj" />
+    <ProjectReference Include="..\..\src\NTUA.UOC.Web\NTUA.UOC.Web.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
