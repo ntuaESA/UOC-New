@@ -24,6 +24,7 @@ internal sealed class SqlOutageQueryService(SqlConnectionFactory connections) : 
         SELECT
             outage.ID AS Id,
             outage.EventDateTime,
+            outage.StartTime,
             district.DistrictName AS District,
             feeder.FeederName AS Feeder,
             outage.Location,
@@ -39,7 +40,7 @@ internal sealed class SqlOutageQueryService(SqlConnectionFactory connections) : 
            OR outage.Location LIKE @Pattern
            OR outage.CauseofOutage LIKE @Pattern
            OR outage.Comment LIKE @Pattern
-        ORDER BY outage.EventDateTime DESC, outage.ID DESC
+        ORDER BY outage.EventDateTime DESC, outage.StartTime DESC, outage.ID DESC
         OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
         """;
 

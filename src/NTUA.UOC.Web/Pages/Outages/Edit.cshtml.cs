@@ -35,15 +35,20 @@ public sealed class EditModel(IUocManagementService management, ILogger<EditMode
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         await LoadLookupsAsync(cancellationToken);
+        Editor.EventDateTime = Editor.EventDateTime.Date;
         if (Editor.DistrictCode <= 0 || Editor.SubStation <= 0 || Editor.AlarmType <= 0)
         {
             ModelState.AddModelError(string.Empty, "District, feeder, and alarm type are required.");
         }
-        else if (!Feeders.Any(feeder => feeder.Id == Editor.SubStation && feeder.DistrictCode == Editor.DistrictCode))
+        if (Editor.StartTime is null)
+            ModelState.AddModelError("Editor.StartTime", "Start time is required.");
+        if (Editor.DistrictCode > 0 && Editor.SubStation > 0 &&
+            !Feeders.Any(feeder => feeder.Id == Editor.SubStation && feeder.DistrictCode == Editor.DistrictCode))
             ModelState.AddModelError("Editor.SubStation", "The selected feeder does not belong to the selected district.");
 
         var selectedAlarm = AlarmTypes.FirstOrDefault(alarm => alarm.Id == Editor.AlarmType);
-        var phaseEnabled = string.Equals(selectedAlarm?.Name, "Open/Close", StringComparison.OrdinalIgnoreCase);
+        var phaseEnabled = selectedAlarm?.Name.Contains("Open", StringComparison.OrdinalIgnoreCase) == true
+            && selectedAlarm.Name.Contains("Close", StringComparison.OrdinalIgnoreCase);
         if (!phaseEnabled)
             Editor.PhaseTarget = null;
         else if (Editor.PhaseTarget.HasValue && PhaseCodes.All(phase => phase.Id != Editor.PhaseTarget.Value))

@@ -125,12 +125,12 @@ public sealed class OutageEdit
 {
     public int Id { get; set; }
     public int DistrictCode { get; set; }
-    public DateTime EventDateTime { get; set; } = DateTime.Now;
+    public DateTime EventDateTime { get; set; } = DateTime.Today;
     public int SubStation { get; set; }
     public string? Comment { get; set; }
     public int AlarmType { get; set; }
     public int? PhaseTarget { get; set; }
-    public TimeSpan? StartTime { get; set; }
+    public TimeSpan? StartTime { get; set; } = new(DateTime.Now.Hour, DateTime.Now.Minute, 0);
     public string? WeatherCondition { get; set; }
     public string? CauseOfOutage { get; set; }
     public string? Location { get; set; }

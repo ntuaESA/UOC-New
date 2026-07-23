@@ -16,7 +16,7 @@
     <div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Date</th><th>District / feeder</th><th>Location</th><th>Cause</th><th>Weather</th><th></th></tr></thead><tbody>
     @foreach (var item in Model.Results.Items)
     {
-        <tr><td><strong>@item.EventDateTime.ToString("MMM d, yyyy")</strong><small>@item.EventDateTime.ToString("h:mm tt")</small></td><td>@item.District<small>@item.Feeder</small></td><td>@item.Location</td><td>@item.Cause<small>@item.Comment</small></td><td>@item.WeatherCondition</td><td><a class="btn btn-outline-secondary btn-sm" asp-page="/Outages/Edit" asp-route-id="@item.Id">View / edit</a></td></tr>
+        <tr><td><strong>@item.IncidentDateTime.ToString("MMM d, yyyy")</strong><small>@item.IncidentDateTime.ToString("h:mm tt")</small></td><td>@item.District<small>@item.Feeder</small></td><td>@item.Location</td><td>@item.Cause<small>@item.Comment</small></td><td>@item.WeatherCondition</td><td><a class="btn btn-outline-secondary btn-sm" asp-page="/Outages/Edit" asp-route-id="@item.Id">View / edit</a></td></tr>
     }
     </tbody></table></div>
     <nav class="d-flex justify-content-end align-items-center gap-2 mt-3 small" aria-label="Outage pages">
