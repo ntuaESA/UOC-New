@@ -7,8 +7,10 @@ public sealed record OutageListItem(
     string? District,
     string? Feeder,
     string? Location,
+    string? FuseSize,
     string? Cause,
     string? WeatherCondition,
+    string? EmployeeUser,
     string? Comment)
 {
     public DateTime IncidentDateTime => EventDateTime.Date.Add(StartTime ?? EventDateTime.TimeOfDay);

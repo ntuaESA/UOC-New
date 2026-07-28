@@ -9,7 +9,7 @@ public interface IUocManagementService
     Task<FeederEdit?> GetFeederAsync(int id, CancellationToken cancellationToken = default);
     Task<int> SaveFeederAsync(FeederEdit feeder, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<LogbookItem>> GetLogbookAsync(string? search, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LogbookItem>> GetLogbookAsync(string? search, DateTime? startDate, DateTime? endDate, CancellationToken cancellationToken = default);
     Task<LogbookEdit?> GetLogbookEntryAsync(int id, CancellationToken cancellationToken = default);
     Task<int> SaveLogbookEntryAsync(LogbookEdit entry, string user, CancellationToken cancellationToken = default);
 
@@ -26,7 +26,7 @@ public interface IUocManagementService
     Task<IReadOnlyList<OcrInventoryItem>> GetOcrInventoryAsync(string? search, CancellationToken cancellationToken = default);
 
     Task<OutageEdit?> GetOutageAsync(int id, CancellationToken cancellationToken = default);
-    Task<int> SaveOutageAsync(OutageEdit outage, CancellationToken cancellationToken = default);
+    Task<int> SaveOutageAsync(OutageEdit outage, string user, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<OutageReportItem>> GetOutageReportAsync(DateTime from, DateTime to, int? districtId, int? feederId = null, string? location = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<DistrictOutageTotal>> GetDistrictOutageTotalsAsync(DateTime from, DateTime to, int? districtId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MonthlyOutageTotal>> GetMonthlyOutageTotalsAsync(int year, int? districtId, CancellationToken cancellationToken = default);
@@ -50,7 +50,7 @@ public sealed class FeederEdit
 
 public static class LogbookUtilities
 {
-    public static readonly IReadOnlyList<string> All = ["Gas", "Water", "Electric", "Telecommunication", "Other"];
+    public static readonly IReadOnlyList<string> All = ["Gas", "Water", "Electric", "Telecommunication", "Safety", "Site Inspection", "EMS", "Email", "Other"];
 }
 
 public sealed record LogbookItem(
@@ -134,6 +134,7 @@ public sealed class OutageEdit
     public string? WeatherCondition { get; set; }
     public string? CauseOfOutage { get; set; }
     public string? Location { get; set; }
+    public string? FuseSize { get; set; }
     public bool LocationAssociated { get; set; }
 }
 
@@ -147,8 +148,10 @@ public sealed record OutageReportItem(
     string? PhaseCode,
     bool LocationAssociated,
     string? Location,
+    string? FuseSize,
     string? Cause,
     string? WeatherCondition,
+    string? EmployeeUser,
     string? Comment)
 {
     public DateTime IncidentDateTime => EventDateTime.Date.Add(StartTime ?? EventDateTime.TimeOfDay);

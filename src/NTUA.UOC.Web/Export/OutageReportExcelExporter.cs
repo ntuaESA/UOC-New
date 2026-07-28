@@ -9,13 +9,13 @@ public static class OutageReportExcelExporter
 {
     public static byte[] Detailed(IEnumerable<OutageReportItem> items) => Create(
         "Detailed Outages",
-        ["ID", "Incident Date", "Incident Time", "District", "Feeder", "Alarm", "Phase", "Outage", "Location", "Cause", "Weather", "Comments"],
+        ["ID", "Incident Date", "Incident Time", "District", "Feeder", "Alarm", "Phase", "Outage", "Location", "Fuse Size", "Cause", "Weather", "User", "Comments"],
         items.Select(item => new[]
         {
             item.Id.ToString(), item.IncidentDateTime.ToString("yyyy-MM-dd"), item.IncidentDateTime.ToString("HH:mm"),
             item.District, item.Feeder, item.AlarmType, item.PhaseCode ?? string.Empty,
-            item.LocationAssociated ? "Yes" : "No", item.Location ?? string.Empty, item.Cause ?? "N/A",
-            item.WeatherCondition ?? "N/A", item.Comment ?? string.Empty
+            item.LocationAssociated ? "Yes" : "No", item.Location ?? string.Empty, item.FuseSize ?? string.Empty,
+            item.Cause ?? "N/A", item.WeatherCondition ?? "N/A", item.EmployeeUser ?? string.Empty, item.Comment ?? string.Empty
         }));
 
     public static byte[] DistrictTotals(IEnumerable<DistrictOutageTotal> items) => Create(

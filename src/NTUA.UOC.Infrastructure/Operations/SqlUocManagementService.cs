@@ -56,18 +56,25 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
         return await connection.QuerySingleAsync<int>(new CommandDefinition(feeder.Id == 0 ? insert : update, feeder, cancellationToken: cancellationToken));
     }
 
-    public async Task<IReadOnlyList<LogbookItem>> GetLogbookAsync(string? search, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LogbookItem>> GetLogbookAsync(string? search, DateTime? startDate, DateTime? endDate, CancellationToken cancellationToken = default)
     {
         const string sql = """
             DECLARE @Pattern nvarchar(260) = '%' + @Search + '%';
+            DECLARE @Start datetime2 = @StartDate;
+            DECLARE @EndExclusive datetime2 = @EndDateExclusive;
             IF COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL
+                OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationRequired') IS NULL
+                OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationNumber') IS NULL
+                OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationCreatedDate') IS NULL
             BEGIN
                 SELECT TOP (500) ID, LogBook AS Entry, EmployeeUser, EventDate,
                        CAST(NULL AS nvarchar(30)) AS Utility, CAST(0 AS bit) AS RepairNotificationRequired,
                        CAST(NULL AS nvarchar(100)) AS RepairNotificationNumber,
                        CAST(NULL AS datetime2) AS RepairNotificationCreatedDate
                 FROM dbo.Logbook
-                WHERE @Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern
+                WHERE (@Start IS NULL OR EventDate >= @Start)
+                  AND (@EndExclusive IS NULL OR EventDate < @EndExclusive)
+                  AND (@Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern)
                 ORDER BY EventDate DESC, ID DESC;
             END
             ELSE
@@ -75,19 +82,33 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
                 SELECT TOP (500) ID, LogBook AS Entry, EmployeeUser, EventDate, Utility,
                        RepairNotificationRequired, RepairNotificationNumber, RepairNotificationCreatedDate
                 FROM dbo.Logbook
-                WHERE @Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern
-                   OR Utility LIKE @Pattern OR RepairNotificationNumber LIKE @Pattern
+                WHERE (@Start IS NULL OR EventDate >= @Start)
+                  AND (@EndExclusive IS NULL OR EventDate < @EndExclusive)
+                  AND (
+                      @Search = '' OR LogBook LIKE @Pattern OR EmployeeUser LIKE @Pattern
+                      OR Utility LIKE @Pattern OR RepairNotificationNumber LIKE @Pattern
+                  )
                 ORDER BY EventDate DESC, ID DESC;
             END
             """;
+        var normalizedStartDate = startDate?.Date;
+        var normalizedEndDate = (endDate ?? startDate)?.Date;
         await using var connection = connections.CreateUoc();
-        return (await connection.QueryAsync<LogbookItem>(new CommandDefinition(sql, new { Search = (search ?? string.Empty).Trim() }, cancellationToken: cancellationToken))).AsList();
+        return (await connection.QueryAsync<LogbookItem>(new CommandDefinition(sql, new
+        {
+            Search = (search ?? string.Empty).Trim(),
+            StartDate = normalizedStartDate,
+            EndDateExclusive = normalizedEndDate?.AddDays(1)
+        }, cancellationToken: cancellationToken))).AsList();
     }
 
     public async Task<LogbookEdit?> GetLogbookEntryAsync(int id, CancellationToken cancellationToken = default)
     {
         const string sql = """
             IF COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL
+                OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationRequired') IS NULL
+                OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationNumber') IS NULL
+                OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationCreatedDate') IS NULL
                 SELECT ID, LogBook AS Entry, CONVERT(date, EventDate) AS EventDate,
                        CONVERT(time, EventDate) AS EventTime, CAST(NULL AS nvarchar(30)) AS Utility,
                        CAST(0 AS bit) AS RepairNotificationRequired, CAST(NULL AS nvarchar(100)) AS RepairNotificationNumber,
@@ -105,7 +126,16 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
 
     public async Task<int> SaveLogbookEntryAsync(LogbookEdit entry, string user, CancellationToken cancellationToken = default)
     {
-        const string migrationCheck = "SELECT CASE WHEN COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL THEN 0 ELSE 1 END;";
+        const string migrationCheck = """
+            SELECT CASE
+                WHEN COL_LENGTH(N'dbo.Logbook', N'Utility') IS NULL
+                    OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationRequired') IS NULL
+                    OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationNumber') IS NULL
+                    OR COL_LENGTH(N'dbo.Logbook', N'RepairNotificationCreatedDate') IS NULL
+                THEN 0
+                ELSE 1
+            END;
+            """;
         const string insert = """
             INSERT dbo.Logbook (LogBook, EmployeeUser, EventDate, Utility, RepairNotificationRequired,
                 RepairNotificationNumber, RepairNotificationCreatedDate)
@@ -273,50 +303,147 @@ internal sealed class SqlUocManagementService(SqlConnectionFactory connections) 
     public async Task<OutageEdit?> GetOutageAsync(int id, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT ID, DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime,
-                   WeatherCondition, CauseofOutage AS CauseOfOutage, Location, LocationAssociate AS LocationAssociated
-            FROM dbo.MomentaryOutage WHERE ID=@Id;
+            IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL
+                SELECT ID, DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime,
+                       WeatherCondition, CauseofOutage AS CauseOfOutage, Location,
+                       CAST(NULL AS nvarchar(50)) AS FuseSize, LocationAssociate AS LocationAssociated
+                FROM dbo.MomentaryOutage WHERE ID=@Id;
+            ELSE
+                SELECT ID, DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime,
+                       WeatherCondition, CauseofOutage AS CauseOfOutage, Location, FuseSize,
+                       LocationAssociate AS LocationAssociated
+                FROM dbo.MomentaryOutage WHERE ID=@Id;
             """;
         await using var connection = connections.CreateMomentaryOutage();
         return await connection.QuerySingleOrDefaultAsync<OutageEdit>(new CommandDefinition(sql, new { Id = id }, cancellationToken: cancellationToken));
     }
 
-    public async Task<int> SaveOutageAsync(OutageEdit outage, CancellationToken cancellationToken = default)
+    public async Task<int> SaveOutageAsync(OutageEdit outage, string user, CancellationToken cancellationToken = default)
     {
         const string insert = """
             IF NOT EXISTS (SELECT 1 FROM dbo.Feeders WHERE ID=@SubStation AND DistrictCode=@DistrictCode)
                 THROW 50001, 'The selected feeder does not belong to the selected district.', 1;
-            INSERT dbo.MomentaryOutage (DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime, WeatherCondition, CauseofOutage, Location, LocationAssociate)
-            OUTPUT INSERTED.ID VALUES (@DistrictCode, @EventDateTime, @SubStation, @Comment, @AlarmType, @PhaseTarget, @StartTime, @WeatherCondition, @CauseOfOutage, @Location, @LocationAssociated);
+            IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NULL
+                INSERT dbo.MomentaryOutage (DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime, WeatherCondition, CauseofOutage, Location, LocationAssociate)
+                OUTPUT INSERTED.ID VALUES (@DistrictCode, @EventDateTime, @SubStation, @Comment, @AlarmType, @PhaseTarget, @StartTime, @WeatherCondition, @CauseOfOutage, @Location, @LocationAssociated);
+            ELSE IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NOT NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NULL
+                INSERT dbo.MomentaryOutage (DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime, WeatherCondition, CauseofOutage, Location, FuseSize, LocationAssociate)
+                OUTPUT INSERTED.ID VALUES (@DistrictCode, @EventDateTime, @SubStation, @Comment, @AlarmType, @PhaseTarget, @StartTime, @WeatherCondition, @CauseOfOutage, @Location, @FuseSize, @LocationAssociated);
+            ELSE IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NOT NULL
+                INSERT dbo.MomentaryOutage (DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime, WeatherCondition, CauseofOutage, Location, EmployeeUser, LocationAssociate)
+                OUTPUT INSERTED.ID VALUES (@DistrictCode, @EventDateTime, @SubStation, @Comment, @AlarmType, @PhaseTarget, @StartTime, @WeatherCondition, @CauseOfOutage, @Location, @User, @LocationAssociated);
+            ELSE
+                INSERT dbo.MomentaryOutage (DistrictCode, EventDateTime, SubStation, Comment, AlarmType, PhaseTarget, StartTime, WeatherCondition, CauseofOutage, Location, FuseSize, EmployeeUser, LocationAssociate)
+                OUTPUT INSERTED.ID VALUES (@DistrictCode, @EventDateTime, @SubStation, @Comment, @AlarmType, @PhaseTarget, @StartTime, @WeatherCondition, @CauseOfOutage, @Location, @FuseSize, @User, @LocationAssociated);
             """;
         const string update = """
             IF NOT EXISTS (SELECT 1 FROM dbo.Feeders WHERE ID=@SubStation AND DistrictCode=@DistrictCode)
                 THROW 50001, 'The selected feeder does not belong to the selected district.', 1;
-            UPDATE dbo.MomentaryOutage SET DistrictCode=@DistrictCode, EventDateTime=@EventDateTime, SubStation=@SubStation,
-              Comment=@Comment, AlarmType=@AlarmType, PhaseTarget=@PhaseTarget, StartTime=@StartTime, WeatherCondition=@WeatherCondition,
-              CauseofOutage=@CauseOfOutage, Location=@Location, LocationAssociate=@LocationAssociated WHERE ID=@Id; SELECT @Id;
+            IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NULL
+                UPDATE dbo.MomentaryOutage SET DistrictCode=@DistrictCode, EventDateTime=@EventDateTime, SubStation=@SubStation,
+                  Comment=@Comment, AlarmType=@AlarmType, PhaseTarget=@PhaseTarget, StartTime=@StartTime, WeatherCondition=@WeatherCondition,
+                  CauseofOutage=@CauseOfOutage, Location=@Location, LocationAssociate=@LocationAssociated WHERE ID=@Id;
+            ELSE IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NOT NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NULL
+                UPDATE dbo.MomentaryOutage SET DistrictCode=@DistrictCode, EventDateTime=@EventDateTime, SubStation=@SubStation,
+                  Comment=@Comment, AlarmType=@AlarmType, PhaseTarget=@PhaseTarget, StartTime=@StartTime, WeatherCondition=@WeatherCondition,
+                  CauseofOutage=@CauseOfOutage, Location=@Location, FuseSize=@FuseSize, LocationAssociate=@LocationAssociated WHERE ID=@Id;
+            ELSE IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NOT NULL
+                UPDATE dbo.MomentaryOutage SET DistrictCode=@DistrictCode, EventDateTime=@EventDateTime, SubStation=@SubStation,
+                  Comment=@Comment, AlarmType=@AlarmType, PhaseTarget=@PhaseTarget, StartTime=@StartTime, WeatherCondition=@WeatherCondition,
+                  CauseofOutage=@CauseOfOutage, Location=@Location, EmployeeUser=@User, LocationAssociate=@LocationAssociated WHERE ID=@Id;
+            ELSE
+                UPDATE dbo.MomentaryOutage SET DistrictCode=@DistrictCode, EventDateTime=@EventDateTime, SubStation=@SubStation,
+                  Comment=@Comment, AlarmType=@AlarmType, PhaseTarget=@PhaseTarget, StartTime=@StartTime, WeatherCondition=@WeatherCondition,
+                  CauseofOutage=@CauseOfOutage, Location=@Location, FuseSize=@FuseSize, EmployeeUser=@User, LocationAssociate=@LocationAssociated WHERE ID=@Id;
+            SELECT @Id;
             """;
         await using var connection = connections.CreateMomentaryOutage();
-        return await connection.QuerySingleAsync<int>(new CommandDefinition(outage.Id == 0 ? insert : update, outage, cancellationToken: cancellationToken));
+        return await connection.QuerySingleAsync<int>(new CommandDefinition(outage.Id == 0 ? insert : update, new
+        {
+            outage.Id,
+            outage.DistrictCode,
+            outage.EventDateTime,
+            outage.SubStation,
+            outage.Comment,
+            outage.AlarmType,
+            outage.PhaseTarget,
+            outage.StartTime,
+            outage.WeatherCondition,
+            outage.CauseOfOutage,
+            outage.Location,
+            outage.FuseSize,
+            outage.LocationAssociated,
+            User = string.IsNullOrWhiteSpace(user) ? "development" : user.Trim()
+        }, cancellationToken: cancellationToken));
     }
 
     public async Task<IReadOnlyList<OutageReportItem>> GetOutageReportAsync(DateTime from, DateTime to, int? districtId, int? feederId = null, string? location = null, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT outage.ID, outage.EventDateTime, outage.StartTime, district.DistrictName AS District,
-                   feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
-                   alarm.AlarmType, phase.PhaseCode, outage.LocationAssociate AS LocationAssociated,
-                   outage.Location, outage.CauseofOutage AS Cause, outage.WeatherCondition, outage.Comment
-            FROM dbo.MomentaryOutage outage
-            JOIN dbo.Districts district ON district.ID=outage.DistrictCode
-            JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
-            JOIN dbo.AlarmType alarm ON alarm.ID=outage.AlarmType
-            LEFT JOIN dbo.PhaseCodes phase ON phase.ID=outage.PhaseTarget
-            WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
-              AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
-              AND (@FeederId IS NULL OR outage.SubStation=@FeederId)
-              AND (@Location = '' OR outage.Location LIKE '%' + @Location + '%')
-            ORDER BY outage.EventDateTime DESC, outage.ID DESC;
+            IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NULL
+                SELECT outage.ID, outage.EventDateTime, outage.StartTime, district.DistrictName AS District,
+                       feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                       alarm.AlarmType, phase.PhaseCode, outage.LocationAssociate AS LocationAssociated,
+                       outage.Location, CAST(NULL AS nvarchar(50)) AS FuseSize,
+                       outage.CauseofOutage AS Cause, outage.WeatherCondition,
+                       CAST(NULL AS nvarchar(256)) AS EmployeeUser, outage.Comment
+                FROM dbo.MomentaryOutage outage
+                JOIN dbo.Districts district ON district.ID=outage.DistrictCode
+                JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
+                JOIN dbo.AlarmType alarm ON alarm.ID=outage.AlarmType
+                LEFT JOIN dbo.PhaseCodes phase ON phase.ID=outage.PhaseTarget
+                WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
+                  AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+                  AND (@FeederId IS NULL OR outage.SubStation=@FeederId)
+                  AND (@Location = '' OR outage.Location LIKE '%' + @Location + '%')
+                ORDER BY outage.EventDateTime DESC, outage.ID DESC;
+            ELSE IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NOT NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NULL
+                SELECT outage.ID, outage.EventDateTime, outage.StartTime, district.DistrictName AS District,
+                       feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                       alarm.AlarmType, phase.PhaseCode, outage.LocationAssociate AS LocationAssociated,
+                       outage.Location, outage.FuseSize, outage.CauseofOutage AS Cause, outage.WeatherCondition, outage.Comment
+                FROM dbo.MomentaryOutage outage
+                JOIN dbo.Districts district ON district.ID=outage.DistrictCode
+                JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
+                JOIN dbo.AlarmType alarm ON alarm.ID=outage.AlarmType
+                LEFT JOIN dbo.PhaseCodes phase ON phase.ID=outage.PhaseTarget
+                WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
+                  AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+                  AND (@FeederId IS NULL OR outage.SubStation=@FeederId)
+                  AND (@Location = '' OR outage.Location LIKE '%' + @Location + '%')
+                ORDER BY outage.EventDateTime DESC, outage.ID DESC;
+            ELSE IF COL_LENGTH(N'dbo.MomentaryOutage', N'FuseSize') IS NULL AND COL_LENGTH(N'dbo.MomentaryOutage', N'EmployeeUser') IS NOT NULL
+                SELECT outage.ID, outage.EventDateTime, outage.StartTime, district.DistrictName AS District,
+                       feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                       alarm.AlarmType, phase.PhaseCode, outage.LocationAssociate AS LocationAssociated,
+                       outage.Location, CAST(NULL AS nvarchar(50)) AS FuseSize, outage.CauseofOutage AS Cause,
+                       outage.WeatherCondition, outage.EmployeeUser, outage.Comment
+                FROM dbo.MomentaryOutage outage
+                JOIN dbo.Districts district ON district.ID=outage.DistrictCode
+                JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
+                JOIN dbo.AlarmType alarm ON alarm.ID=outage.AlarmType
+                LEFT JOIN dbo.PhaseCodes phase ON phase.ID=outage.PhaseTarget
+                WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
+                  AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+                  AND (@FeederId IS NULL OR outage.SubStation=@FeederId)
+                  AND (@Location = '' OR outage.Location LIKE '%' + @Location + '%')
+                ORDER BY outage.EventDateTime DESC, outage.ID DESC;
+            ELSE
+                SELECT outage.ID, outage.EventDateTime, outage.StartTime, district.DistrictName AS District,
+                       feeder.Recloser + ' - ' + feeder.FeederName AS Feeder,
+                       alarm.AlarmType, phase.PhaseCode, outage.LocationAssociate AS LocationAssociated,
+                       outage.Location, outage.FuseSize, outage.CauseofOutage AS Cause, outage.WeatherCondition,
+                       outage.EmployeeUser, outage.Comment
+                FROM dbo.MomentaryOutage outage
+                JOIN dbo.Districts district ON district.ID=outage.DistrictCode
+                JOIN dbo.Feeders feeder ON feeder.ID=outage.SubStation
+                JOIN dbo.AlarmType alarm ON alarm.ID=outage.AlarmType
+                LEFT JOIN dbo.PhaseCodes phase ON phase.ID=outage.PhaseTarget
+                WHERE outage.EventDateTime >= @From AND outage.EventDateTime < DATEADD(day, 1, @To)
+                  AND (@DistrictId IS NULL OR outage.DistrictCode=@DistrictId)
+                  AND (@FeederId IS NULL OR outage.SubStation=@FeederId)
+                  AND (@Location = '' OR outage.Location LIKE '%' + @Location + '%')
+                ORDER BY outage.EventDateTime DESC, outage.ID DESC;
             """;
         await using var connection = connections.CreateMomentaryOutage();
         return (await connection.QueryAsync<OutageReportItem>(new CommandDefinition(sql, new

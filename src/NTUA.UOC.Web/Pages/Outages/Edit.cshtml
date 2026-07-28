@@ -23,8 +23,17 @@
             <input class="form-control form-control-sm" type="date" asp-for="Editor.EventDateTime" asp-format="{0:yyyy-MM-dd}" />
         </div>
         <div class="col-md-auto">
-            <label class="form-label">Start Time</label>
-            <input class="form-control form-control-sm" type="time" asp-for="Editor.StartTime" required />
+            <label class="form-label" for="Editor_StartTime">Start Time</label>
+            <input class="form-control form-control-sm"
+                   type="text"
+                   id="Editor_StartTime"
+                   name="Editor.StartTime"
+                   value="@(Model.Editor.StartTime?.ToString(@"hh\:mm") ?? string.Empty)"
+                   placeholder="HH:mm"
+                   inputmode="numeric"
+                   pattern="^([01]\d|2[0-3]):[0-5]\d$"
+                   required />
+            <div class="form-text">Use 24-hour time, for example 13:45.</div>
         </div>
         <div class="col-md">
             <label class="form-label">District</label>
@@ -83,10 +92,11 @@
         </div>
         </div>
         </div>
-        <div class="col-md-6"><label class="form-label">Location</label><input class="form-control form-control-sm" asp-for="Editor.Location" /></div>
-        <div class="col-12"><label class="form-label">Comments</label><textarea class="form-control form-control-sm" rows="4" asp-for="Editor.Comment"></textarea></div>
+        <div class="col-md-4"><label class="form-label">Device #</label><input class="form-control form-control-sm" asp-for="Editor.Location" /></div>
+        <div class="col-md-4"><label class="form-label">Fuse Size</label><input class="form-control form-control-sm" asp-for="Editor.FuseSize" /></div>
+        <div class="col-md-4"><label class="form-label">Comments</label><input class="form-control form-control-sm" asp-for="Editor.Comment" /></div>
         <div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="Editor.LocationAssociated" /><label class="form-check-label" asp-for="Editor.LocationAssociated">Location associated with mapped equipment</label></div></div>
-        <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Save outage</button></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary btn-sm" type="submit">Save outage</button><button class="btn btn-outline-secondary btn-sm" type="button" onclick="window.history.length > 1 ? history.back() : window.location.href='@Url.Page("/Outages/Index")'">Cancel</button></div>
     </div>
 </form>
 

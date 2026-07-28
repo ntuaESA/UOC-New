@@ -6,22 +6,46 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">Momentary Outages</h5><div class="text-muted small">Newest events appear first.</div></div><div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm" asp-page="/Outages/Reports">Reports</a><a class="btn btn-primary btn-sm" asp-page="/Outages/Edit">Add outage</a></div></div>
 <form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-md-9"><label for="search" class="form-label">Search outages</label><input id="search" class="form-control form-control-sm" asp-for="Search" placeholder="District, feeder, location, cause…" /></div>
-    <div class="col-md-3"><button class="btn btn-primary btn-sm w-100" type="submit">Search</button></div>
+    <div class="col-md-6"><label class="form-label" asp-for="DistrictId">District</label><select class="form-select form-select-sm" asp-for="DistrictId"><option value="">Select district</option>@foreach (var district in Model.Districts) { <option value="@district.Id">@district.Name</option> }</select></div>
+    <div class="col-md-6"><label class="form-label" asp-for="FeederId">Sub Station</label><select class="form-select form-select-sm" asp-for="FeederId"><option value="">Select sub station</option>@foreach (var feeder in Model.Feeders) { <option value="@feeder.Id" data-district="@feeder.DistrictCode">@feeder.Recloser - @feeder.FeederName</option> }</select></div>
+    <div class="col-md-3"><label class="form-label" asp-for="StartDate">Start Date</label><input class="form-control form-control-sm" type="date" asp-for="StartDate" asp-format="{0:yyyy-MM-dd}" /></div>
+    <div class="col-md-3"><label class="form-label" asp-for="EndDate">End Date</label><input class="form-control form-control-sm" type="date" asp-for="EndDate" asp-format="{0:yyyy-MM-dd}" /></div>
+    <div class="col-md-4"><label class="form-label" asp-for="Location">Location</label><input class="form-control form-control-sm" asp-for="Location" /></div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit">Search</button></div>
 </form>
 @if (Model.StatusMessage is not null) { <div class="notice">@Model.StatusMessage</div> }
 @if (Model.Results is not null)
 {
     <div class="text-muted small mb-2">@Model.Results.TotalCount.ToString("N0") matching events</div>
-    <div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Date</th><th>District / feeder</th><th>Location</th><th>Cause</th><th>Weather</th><th></th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Date</th><th>District / feeder</th><th>Location</th><th>Cause</th><th>Weather</th><th>User</th><th></th></tr></thead><tbody>
     @foreach (var item in Model.Results.Items)
     {
-        <tr><td><strong>@item.IncidentDateTime.ToString("MMM d, yyyy")</strong><small>@item.IncidentDateTime.ToString("h:mm tt")</small></td><td>@item.District<small>@item.Feeder</small></td><td>@item.Location</td><td>@item.Cause<small>@item.Comment</small></td><td>@item.WeatherCondition</td><td><a class="btn btn-outline-secondary btn-sm" asp-page="/Outages/Edit" asp-route-id="@item.Id">View / edit</a></td></tr>
+        <tr><td><strong>@item.IncidentDateTime.ToString("MMM d, yyyy")</strong><small>@item.IncidentDateTime.ToString("HH:mm")</small></td><td>@item.District<small>@item.Feeder</small></td><td>@item.Location</td><td>@item.Cause<small>@item.Comment</small></td><td>@item.WeatherCondition</td><td>@(item.EmployeeUser ?? "Unknown")</td><td><a class="btn btn-outline-secondary btn-sm" asp-page="/Outages/Edit" asp-route-id="@item.Id">View / edit</a></td></tr>
     }
     </tbody></table></div>
     <nav class="d-flex justify-content-end align-items-center gap-2 mt-3 small" aria-label="Outage pages">
-        @if (Model.Results.Page > 1) { <a class="btn btn-outline-secondary btn-sm" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.Results.Page - 1)">Previous</a> }
+        @if (Model.Results.Page > 1) { <a class="btn btn-outline-secondary btn-sm" asp-route-districtId="@Model.DistrictId" asp-route-feederId="@Model.FeederId" asp-route-location="@Model.Location" asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")" asp-route-pageNumber="@(Model.Results.Page - 1)">Previous</a> }
         <span class="text-muted">Page @Model.Results.Page of @Math.Max(1, Model.Results.TotalPages)</span>
-        @if (Model.Results.Page < Model.Results.TotalPages) { <a class="btn btn-outline-secondary btn-sm" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.Results.Page + 1)">Next</a> }
+        @if (Model.Results.Page < Model.Results.TotalPages) { <a class="btn btn-outline-secondary btn-sm" asp-route-districtId="@Model.DistrictId" asp-route-feederId="@Model.FeederId" asp-route-location="@Model.Location" asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")" asp-route-pageNumber="@(Model.Results.Page + 1)">Next</a> }
     </nav>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const district = document.getElementById('DistrictId');
+    const feeder = document.getElementById('FeederId');
+    if (!district || !feeder) return;
+    const placeholder = feeder.options[0].cloneNode(true);
+    const options = Array.from(feeder.options).slice(1).map(option => option.cloneNode(true));
+    function filterFeeders() {
+        const selected = feeder.value;
+        feeder.replaceChildren(placeholder.cloneNode(true));
+        options.filter(option => !district.value || option.dataset.district === district.value).forEach(option => feeder.appendChild(option.cloneNode(true)));
+        feeder.value = Array.from(feeder.options).some(option => option.value === selected) ? selected : '';
+    }
+    district.addEventListener('change', filterFeeders);
+    filterFeeders();
+})();
+</script>
 }

@@ -29,5 +29,5 @@ public sealed class OutageReportTests
 
     private static OutageReportItem DetailedItem() => new(
         1, new DateTime(2026, 7, 22), new TimeSpan(14, 30, 0), "Eastern", "63-EK - Naschitti",
-        "Open/Close", "A", true, "123456", "Fuse", "Clear", "Test event");
+        "Open/Close", "A", true, "123456", "8A", "Fuse", "Clear", "NTUA\\tester", "Test event");
 }

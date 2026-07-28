@@ -28,8 +28,8 @@
 </div>
 
 <div class="table-responsive"><table class="table table-sm table-striped align-middle">
-    <thead><tr><th>Incident</th><th>District</th><th>Feeder</th><th>Alarm / phase</th><th>Outage</th><th>Location</th><th>Cause / weather</th><th>Comments</th></tr></thead>
-    <tbody>@foreach (var item in Model.Items) { <tr><td class="text-nowrap">@item.IncidentDateTime.ToString("g")</td><td>@item.District</td><td>@item.Feeder</td><td>@item.AlarmType<small>@item.PhaseCode</small></td><td>@(item.LocationAssociated ? "Yes" : "No")</td><td>@item.Location</td><td>@(item.Cause ?? "N/A")<small>@(item.WeatherCondition ?? "N/A")</small></td><td>@item.Comment</td></tr> }</tbody>
+    <thead><tr><th>Incident</th><th>District</th><th>Feeder</th><th>Alarm / phase</th><th>Outage</th><th>Location</th><th>Cause / weather</th><th>User</th><th>Comments</th></tr></thead>
+    <tbody>@foreach (var item in Model.Items) { <tr><td class="text-nowrap">@item.IncidentDateTime.ToString("MMM d, yyyy HH:mm")</td><td>@item.District</td><td>@item.Feeder</td><td>@item.AlarmType<small>@item.PhaseCode</small></td><td>@(item.LocationAssociated ? "Yes" : "No")</td><td>@item.Location</td><td>@(item.Cause ?? "N/A")<small>@(item.WeatherCondition ?? "N/A")</small></td><td>@(item.EmployeeUser ?? "Unknown")</td><td>@item.Comment</td></tr> }</tbody>
 </table></div>
 
 @section Scripts {

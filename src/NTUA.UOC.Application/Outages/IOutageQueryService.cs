@@ -5,7 +5,11 @@ namespace NTUA.UOC.Application.Outages;
 public interface IOutageQueryService
 {
     Task<PagedResult<OutageListItem>> SearchAsync(
-        string? search,
+        int? districtId,
+        int? feederId,
+        string? location,
+        DateTime? startDate,
+        DateTime? endDate,
         int page,
         int pageSize,
         CancellationToken cancellationToken = default);
